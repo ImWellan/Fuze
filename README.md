@@ -13,7 +13,7 @@
 
 ### Téléchargement
 
-Les versions Windows de Fuze seront disponibles dans [Releases](https://github.com/ImWellan/Fuze/releases). L’installateur public est en préparation. [Fuze Lite](https://github.com/ImWellan/Fuze-Lite) est la première édition du lecteur et reste disponible séparément.
+[Télécharger la dernière version stable de Fuze pour Windows x64](https://github.com/ImWellan/Fuze/releases/latest). La publication inclut l’installateur, une archive des sources et les sommes de contrôle SHA-256. [Fuze Lite](https://github.com/ImWellan/Fuze-Lite) est la première édition du lecteur et reste disponible séparément.
 
 [Fiche du projet et captures d’écran](https://imwellan.com/projets/fuze-windows/)
 
@@ -28,7 +28,7 @@ Les versions Windows de Fuze seront disponibles dans [Releases](https://github.c
 
 ### Downloads
 
-Windows builds of Fuze will be available under [Releases](https://github.com/ImWellan/Fuze/releases). The public installer is still in preparation. [Fuze Lite](https://github.com/ImWellan/Fuze-Lite), the first edition of the player, remains available separately.
+[Download the latest stable release of Fuze for Windows x64](https://github.com/ImWellan/Fuze/releases/latest). The release includes the installer, a source archive, and SHA-256 checksums. [Fuze Lite](https://github.com/ImWellan/Fuze-Lite), the first edition of the player, remains available separately.
 
 [Project page and screenshots](https://imwellan.com/en/projects/fuze-windows/)
 
