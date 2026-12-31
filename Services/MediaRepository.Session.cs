@@ -145,9 +145,28 @@ public sealed partial class MediaRepository
                     delete.ExecuteNonQuery();
                 }
 
-                foreach (var item in changedPlaylists)
-                    WritePlaylist(connection, transaction, item.Playlist,
-                        item.Ordinal);
+                if (changedPlaylists.Length > 0)
+                {
+                    // Deleting an early playlist moves all following rows. Their
+                    // members do not need to be deleted and indexed again.
+                    using var move = connection.CreateCommand();
+                    move.Transaction = transaction;
+                    move.CommandText = "UPDATE custom_playlists SET ordinal=$ordinal WHERE playlist_id=$id;";
+                    var ordinal = move.Parameters.Add("$ordinal", SqliteType.Integer);
+                    var idParameter = move.Parameters.Add("$id", SqliteType.Text);
+                    foreach (var item in changedPlaylists)
+                    {
+                        if (_savedPlaylists.TryGetValue(item.Playlist.Id, out var previous) &&
+                            previous.AsSpan(previous.IndexOf(':') + 1)
+                                .SequenceEqual(item.Fingerprint.AsSpan(item.Fingerprint.IndexOf(':') + 1)))
+                        {
+                            ordinal.Value = item.Ordinal;
+                            idParameter.Value = item.Playlist.Id;
+                            if (move.ExecuteNonQuery() == 1) continue;
+                        }
+                        WritePlaylist(connection, transaction, item.Playlist, item.Ordinal);
+                    }
+                }
                 foreach (var id in removedPlaylists)
                 {
                     using var delete = connection.CreateCommand();

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using FusePlayer.Models;
+using Microsoft.Data.Sqlite;
 
 namespace FusePlayer.Services;
 
@@ -22,11 +23,20 @@ internal static partial class LocalAccounts
         using var transaction = connection.BeginTransaction(deferred: true);
         var device = AuthenticateDevice(connection, transaction, bearer, AccountPermission.Browse);
         if (device is not { IsOwner: false }) return null;
-        if (!device.CanTrack) return new(false, [], GuestHome: true);
         var grants = ReadMobileGrants(connection, transaction, device);
         var libraries = configured.Where(item => grants.Contains(item.Id)).ToDictionary(item => item.Id, StringComparer.Ordinal);
-        if (libraries.Count == 0) return new(false, [], GuestHome: true, GuestTracking: true);
-        var sections = new List<MobileHomeSection>(2);
+        if (libraries.Count == 0) return new(false, [], GuestHome: true, GuestTracking: device.CanTrack);
+        var sections = new List<MobileHomeSection>(3);
+        if (device.CanTrack)
+            AddGuestHistory(connection, transaction, device, libraries, sections, cancellation);
+        if (ShowsRecent(connection, transaction, device.SessionId))
+            AddMobileRecent(connection, transaction, libraries.Values.Select(x => new MobileHomeLibrary(x.Id, x.Data)), sections, cancellation);
+        return new(false, sections.ToArray(), GuestHome: true, GuestTracking: device.CanTrack);
+    }
+
+    private static void AddGuestHistory(SqliteConnection connection, SqliteTransaction transaction, AuthenticatedDevice device,
+        Dictionary<string, MobileSearchLibrary> libraries, List<MobileHomeSection> sections, CancellationToken cancellation)
+    {
         foreach (bool watched in new[] { false, true })
         {
             using var query = Sql(connection, transaction, """
@@ -72,7 +82,41 @@ internal static partial class LocalAccounts
                 sections.Add(new(watched ? "RecentlyWatched" : "Continue",
                     watched ? "Récemment vus" : "Continuer à regarder", cards.ToArray()));
         }
-        return new(false, sections.ToArray(), GuestHome: true, GuestTracking: true);
+    }
+
+    // Only use addition dates, never the host's viewing state. Check current
+    // membership even if a path is still present in an older additions list.
+    private static void AddMobileRecent(SqliteConnection connection, SqliteTransaction transaction,
+        IEnumerable<MobileHomeLibrary> allowed, List<MobileHomeSection> sections, CancellationToken cancellation)
+    {
+        var recent = allowed.SelectMany(lib => lib.Data.RecentlyAdded.Select(item => (lib, item)))
+            .OrderByDescending(x => x.item.AddedUtc).ThenBy(x => x.item.Path, StringComparer.OrdinalIgnoreCase);
+        using var query = Sql(connection, transaction, """
+            SELECT e.media_id, f.file_path, CASE WHEN m.summary_payload <> '' THEN m.summary_payload ELSE m.payload END,
+                   w.work_id, w.canonical_media_id
+            FROM library_files f JOIN media_entities e ON e.file_path=f.file_path COLLATE NOCASE
+            LEFT JOIN media_metadata m ON m.file_path=f.file_path COLLATE NOCASE
+            LEFT JOIN movie_versions v ON v.version_id=e.media_id
+            LEFT JOIN movie_works w ON w.work_id=v.work_id
+            WHERE f.library_key=$library AND f.file_path=$path COLLATE NOCASE LIMIT 1;
+            """, ("$library", ""), ("$path", ""));
+        query.CommandTimeout = 2;
+        using var cancel = cancellation.Register(query.Cancel);
+        var cards = new List<MobileHomeCard>(20);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (lib, item) in recent)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            query.Parameters["$library"].Value = lib.Id;
+            query.Parameters["$path"].Value = item.Path;
+            using var reader = query.ExecuteReader();
+            if (!reader.Read() || !TryReadCatalogueEntry(reader, lib.Data, out var key, out var entry) || !seen.Add(key)) continue;
+            cards.Add(new(entry.Id, lib.Id, Limit(lib.Data.Name, 120), Limit(entry.Title, 180),
+                Limit(entry.Metadata?.ReleaseYear, 16), !string.IsNullOrEmpty(entry.Metadata?.PosterLocalPath),
+                MobilePosterVersion(entry.Metadata), null, null, null, entry.Type == "series" ? entry.Id : null));
+            if (cards.Count == 20) break;
+        }
+        if (cards.Count > 0) sections.Add(new("Recent", "Récemment ajoutés", cards.ToArray()));
     }
 
     internal static MobileHomePage? ReadMobileHome(string bearer, MobileHomeSource source, CancellationToken cancellation,
@@ -85,8 +129,16 @@ internal static partial class LocalAccounts
         if (device is null) return null;
         if (!device.IsOwner) return new(false, []);
         var grants = ReadMobileGrants(connection, transaction, device);
-        if (source.Enabled.Length == 0 || !source.Libraries.Values.Any(library => grants.Contains(library.Id)))
-            return new(true, []);
+        var allowed = source.Libraries.Values.Where(library => grants.Contains(library.Id)).ToArray();
+        if (allowed.Length == 0) return new(true, []);
+        var showRecent = ShowsRecent(connection, transaction, device.SessionId);
+        var enabled = source.Enabled.Where(x => showRecent || x.Id != "Recent").ToArray();
+        var sections = new List<MobileHomeSection>();
+        // Keep the owner's order, filters and badges when the PC has this shelf.
+        // A paired device may also display it independently of the PC layout.
+        if (showRecent && !enabled.Any(x => x.Id == "Recent"))
+            AddMobileRecent(connection, transaction, allowed, sections, cancellation);
+        if (enabled.Length == 0) return new(true, sections.ToArray());
         var sectionsSource = source.Sections;
         var cached = sectionsSource is null;
         var configurationChanged = false;
@@ -96,6 +148,9 @@ internal static partial class LocalAccounts
             // without rendering its WPF shelves. Read only its saved projection.
             if (!source.Store.TryLoad(out var disk) || disk is null || disk.SavedUtc == default)
             {
+                if (showRecent && sections.Count == 0)
+                    AddMobileRecent(connection, transaction, allowed, sections, cancellation);
+                if (sections.Count > 0) return new(true, sections.ToArray(), Cached: true);
                 preparing = true;
                 return null;
             }
@@ -116,8 +171,7 @@ internal static partial class LocalAccounts
             return identify.ExecuteScalar() is string id && Guid.TryParseExact(id, "N", out _) ? id : null;
         }
 
-        var sections = new List<MobileHomeSection>();
-        foreach (var settings in source.Enabled)
+        foreach (var settings in enabled)
         {
             var key = settings.Id;
             // A changed configuration may point the playlist section to an

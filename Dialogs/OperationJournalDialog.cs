@@ -141,13 +141,14 @@ internal sealed class OperationJournalDialog : Window
                 error.ToString());
             return;
         }
-        _undoButton.IsEnabled = entry is { Undoable: true,
-            State: FuzeOperationState.UndoAvailable };
+        _undoButton.IsEnabled = entry is not null && FuzeOperationJournal.CanUndo(entry);
         _details.Text = entry is null ? LocalizationService.GetKey("Settings.Diagnostics.Journal.Empty") :
             string.Join("\n",
                 LocalizationService.FormatKey("Settings.Diagnostics.Journal.IdLine", entry.Id),
                 LocalizationService.FormatKey("Settings.Diagnostics.Journal.TypeLine", OperationJournalDisplay.Type(entry.Type)),
                 LocalizationService.FormatKey("Settings.Diagnostics.Journal.StateLine", Label(entry.State))) +
+            (_undoButton.IsEnabled ? "\n" + LocalizationService.FormatKey("Settings.Diagnostics.Journal.UndoUntil",
+                entry.CreatedUtc.AddDays(FuzeBackupService.LoadPreferences().UndoRetentionDays).ToLocalTime()) : string.Empty) +
             (string.IsNullOrWhiteSpace(entry.BackupId) ? string.Empty :
                 "\n" + LocalizationService.FormatKey("Settings.Diagnostics.Journal.BackupLine", entry.BackupId)) +
             (string.IsNullOrWhiteSpace(entry.Error) ? string.Empty :

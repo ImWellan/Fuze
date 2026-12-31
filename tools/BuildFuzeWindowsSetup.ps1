@@ -75,14 +75,17 @@ function Confirm-InstallerReplacement([string]$Destination) {
 }
 
 $requestedVersion = $Version
+$publisher = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Application/Codex/FusePlayer/Publication/Publier.ps1'
+$canPublish = ($root -ieq [IO.Path]::GetFullPath((Join-Path (Split-Path $publisher) '../Fuze/Travail/Projet Windows'))) -and [IO.File]::Exists($publisher)
 if ($Interactive) {
     Write-Host 'Compilateur Fuze'
-    Write-Host 'Le programme ne lance pas Fuze et ne publie rien.'
+    Write-Host 'Aucune publication sans confirmation finale.'
     Write-Host ''
     # $Version has ValidatePattern; applying it to raw input rejected Enter or Q.
     $requestedVersion = ([string](Read-Host "Numero de version (Entree = V$defaultVersion, Q = quitter)")).Trim()
     if ($requestedVersion -ieq 'Q') { return }
-    $mode = ([string](Read-Host '1 = apercu local (defaut), 2 = version stable pour imwellan.com')).Trim()
+    $choice = if ($canPublish) { '2 = publication GitHub + imwellan.com' } else { '2 = preparer une version stable locale' }
+    $mode = ([string](Read-Host "1 = travail local (defaut), $choice")).Trim()
     if ($mode -eq '2') {
         Write-Host 'Le ZIP des sources sera prepare automatiquement depuis Travail.'
         $ComplianceReviewed = $true
@@ -249,6 +252,7 @@ $releaseSigner = $null
 try {
     Write-Host "Version de tous les composants : Fuze V$Version"
     $hasReleaseNotes = New-FuzeWindowsReleaseNotes $root $stagedNotes $Version
+    if ($Interactive -and $stable -and $canPublish -and !$hasReleaseNotes) { throw "Publication impossible : notes FR et EN manquantes pour V$Version." }
     if ($hasReleaseNotes) {
         Write-Host "Nouveautes FR et EN : Fuze V$Version, incluses dans l'installateur."
     } else {
@@ -348,7 +352,7 @@ try {
         Write-FuzeWindowsUpdateManifest $installer $Version $manifest $releaseSigner
         Write-Host "Fiche signee : $manifest"
         Write-Host "Distribution officielle : $output"
-        Write-Host 'Publier le setup sous son nom d origine et les sources depuis ce dossier, puis latest.json en dernier.'
+        if (!$canPublish -or !$Interactive) { Write-Host 'Publier le setup sous son nom d origine et les sources depuis ce dossier, puis latest.json en dernier.' }
     } else {
         $preview = Join-Path $output "Fuze-Setup-$Version-win-x64-preview.exe"
         Move-Item -LiteralPath $installer -Destination $preview
@@ -362,6 +366,11 @@ try {
     if ($Interactive) {
         Write-Host ''
         Write-Host "Installateur local : $exportedInstaller"
+        if ($stable -and $canPublish -and !$manualSource) {
+            $releaseSigner.Dispose()
+            $releaseSigner = $null
+            & $publisher -Edition Windows -Version $Version -Build $output
+        }
         if (!$stable) { Write-Host 'Cet apercu ne contient pas de fiche signee. Ne pas le publier comme version officielle.' }
         Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"{0}"' -f $exportedInstaller)
     }

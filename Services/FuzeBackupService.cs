@@ -18,6 +18,7 @@ public sealed class FuzeBackupPreferences
 {
     public string Frequency { get; set; } = "weekly";
     public int RetentionCount { get; set; } = 10;
+    public int UndoRetentionDays { get; set; } = 7;
     public string DirectoryPath { get; set; } = string.Empty;
 }
 
@@ -76,14 +77,21 @@ public sealed class FuzeBackupService
     public static bool IsBusy => Gate.CurrentCount == 0 || RestorationInProgress;
     private static string? _restoringSnapshotPath;
 
+    private static FuzeBackupPreferences ReadPreferences()
+    {
+        try
+        {
+            return Normalize(JsonSerializer.Deserialize<FuzeBackupPreferences>(
+                File.ReadAllText(PreferencesPath), JsonOptions) ?? throw new JsonException());
+        }
+        catch (FileNotFoundException) { return new(); }
+    }
+
     public static FuzeBackupPreferences LoadPreferences()
     {
         try
         {
-            if (!File.Exists(PreferencesPath))
-                return new FuzeBackupPreferences();
-            return Normalize(JsonSerializer.Deserialize<FuzeBackupPreferences>(
-                File.ReadAllText(PreferencesPath), JsonOptions) ?? new());
+            return ReadPreferences();
         }
         catch (Exception exception) when (exception is IOException or
                                           UnauthorizedAccessException or JsonException or
@@ -117,6 +125,7 @@ public sealed class FuzeBackupService
         preferences.Frequency = preferences.Frequency is "disabled" or "daily" or
             "weekly" ? preferences.Frequency : "weekly";
         preferences.RetentionCount = Math.Clamp(preferences.RetentionCount, 1, 100);
+        preferences.UndoRetentionDays = Math.Clamp(preferences.UndoRetentionDays, 0, 999);
         if (!string.IsNullOrWhiteSpace(preferences.DirectoryPath))
         {
             try
@@ -1666,6 +1675,63 @@ public sealed class FuzeBackupService
         var temporary = target + ".restore-pending";
         File.Copy(source, temporary, true);
         File.Move(temporary, target, true);
+    }
+
+    private static long _nextUndoSweep;
+
+    internal static void RequestUndoCleanup(bool force = true)
+    {
+        var now = Environment.TickCount64;
+        if (!force && now < Volatile.Read(ref _nextUndoSweep)) return;
+        Volatile.Write(ref _nextUndoSweep, now + (long)TimeSpan.FromHours(1).TotalMilliseconds);
+        _ = Task.Run(async () =>
+        {
+            await Gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (RestorationInProgress || RestorationAppliedThisProcess) return;
+                // Never use a fallback setting to purge data if the preferences
+                // file is unreadable. Only IDs returned by the journal qualify.
+                var preferences = ReadPreferences();
+                var expired = FuzeOperationJournal.PruneExpiredUndo(preferences.UndoRetentionDays);
+                if (expired.Count == 0) return;
+                var directory = GetDirectory(preferences);
+                if (!Directory.Exists(directory)) return;
+                var retry = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var path in Directory.EnumerateFiles(directory, "*.fuzebackup"))
+                {
+                    var name = Path.GetFileNameWithoutExtension(path);
+                    if (name.Length != 48 || name[15] != '-' || !expired.Contains(name[16..])) continue;
+                    var id = name[16..];
+                    if (string.Equals(path, Volatile.Read(ref _restoringSnapshotPath), StringComparison.OrdinalIgnoreCase))
+                    {
+                        retry.Add(id);
+                        continue;
+                    }
+                    try
+                    {
+                        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) continue;
+                        var verified = Validate(path);
+                        if (verified.Kind != FuzeBackupKind.PreOperation || verified.Id != id ||
+                            name != $"{verified.CreatedUtc:yyyyMMdd-HHmmss}-{id}") continue;
+                        File.Delete(path);
+                        UiPerformanceTrace.Event("UNDO_BACKUP_EXPIRED", $"id={id}");
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+                    {
+                        if (error is IOException or UnauthorizedAccessException) retry.Add(id);
+                        UiPerformanceTrace.Event("UNDO_BACKUP_CLEANUP_FAILED", error.Message);
+                    }
+                }
+                FuzeOperationJournal.SavePendingBackupCleanup(retry);
+            }
+            catch (Exception error)
+            {
+                Volatile.Write(ref _nextUndoSweep, 0);
+                UiPerformanceTrace.Event("UNDO_RETENTION_FAILED", error.Message);
+            }
+            finally { Gate.Release(); }
+        });
     }
 
     private static void CleanupRetention(string directory, int count)

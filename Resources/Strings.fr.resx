@@ -870,6 +870,10 @@
   <data name="Settings.Backup.RestoreSelection" xml:space="preserve"><value>Restaurer la sauvegarde sélectionnée</value></data>
   <data name="Settings.Backup.RestoreSelection.Description" xml:space="preserve"><value>Crée d’abord une sauvegarde de sécurité, puis ferme Fuze pour recharger les données restaurées.</value></data>
   <data name="Settings.Backup.Retention" xml:space="preserve"><value>Nombre de sauvegardes automatiques à conserver</value></data>
+  <data name="Settings.Backup.UndoDays" xml:space="preserve"><value>Conserver les annulations (jours)</value></data>
+  <data name="Settings.Backup.UndoDays.Description" xml:space="preserve"><value>De 1 à 999 jours, 7 par défaut. À 0, aucune annulation n’est conservée. Enregistrer une durée plus courte supprime les annulations expirées et leurs sauvegardes associées, sans toucher aux sauvegardes manuelles ou planifiées.</value></data>
+  <data name="Settings.Backup.UndoDays.Invalid" xml:space="preserve"><value>Entre un nombre entier de 0 à 999 jours.</value></data>
+  <data name="Settings.Diagnostics.Journal.UndoUntil" xml:space="preserve"><value>Annulation possible jusqu’au {0:g}, sauf modification incompatible.</value></data>
   <data name="Settings.Backup.Retention.Description" xml:space="preserve"><value>Conserve ce nombre de sauvegardes récentes selon la politique existante.</value></data>
   <data name="Settings.Backup.ScopeAll" xml:space="preserve"><value>Toute la base et les paramètres</value></data>
   <data name="Settings.Backup.ScopeMedia" xml:space="preserve"><value>Un seul média</value></data>
@@ -1873,6 +1877,7 @@
   <data name="Settings.GuestWindows.Forbidden" xml:space="preserve"><value>L’hôte n’autorise plus cette lecture ou ce téléchargement.</value></data>
   <data name="Settings.GuestWindows.Unsupported" xml:space="preserve"><value>Ce format ne peut pas être envoyé par Fuze.</value></data>
   <data name="Settings.GuestWindows.NoLibraries" xml:space="preserve"><value>L’hôte ne partage aucune médiathèque avec cet invité.</value></data>
+  <data name="Settings.GuestWindows.NoRecent" xml:space="preserve"><value>Aucun ajout récent dans les médiathèques partagées.</value></data>
   <data name="Settings.GuestWindows.NoMedia" xml:space="preserve"><value>Aucun média dans cette médiathèque.</value></data>
   <data name="Settings.GuestWindows.TrackingOn" xml:space="preserve"><value>Reprises et médias vus synchronisés avec les autres appareils de cet invité.</value></data>
   <data name="Settings.GuestWindows.TrackingOff" xml:space="preserve"><value>Le suivi de cet invité est désactivé par l’hôte.</value></data>
@@ -2046,6 +2051,8 @@
   <data name="Settings.Devices.View.DevicePaused" xml:space="preserve"><value>En pause : {0}</value></data>
   <data name="Settings.Devices.View.SaveAccess" xml:space="preserve"><value>Enregistrer les accès</value></data>
   <data name="Settings.Devices.View.Revoke" xml:space="preserve"><value>Retirer l’accès…</value></data>
+  <data name="Settings.Devices.View.Recent" xml:space="preserve"><value>Récemment ajoutés</value></data>
+  <data name="Settings.Devices.View.RecentHint" xml:space="preserve"><value>Afficher les derniers ajouts des médiathèques autorisées sur cet appareil, même sans suivi personnel.</value></data>
   <data name="Settings.Devices.View.Tracking" xml:space="preserve"><value>Suivi personnel</value></data>
   <data name="Settings.Devices.View.TrackingHint" xml:space="preserve"><value>Les reprises et épisodes vus par l’invité restent séparés des vôtres.</value></data>
   <data name="Settings.Devices.View.Downloads" xml:space="preserve"><value>Téléchargements</value></data>

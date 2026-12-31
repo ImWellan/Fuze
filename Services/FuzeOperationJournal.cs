@@ -33,7 +33,7 @@ internal sealed record FuzePlaylistEdit(string PlaylistId, string Name,
     string Kind = "Normal");
 
 internal sealed record FuzeDeletedPlaylist(int Ordinal,
-    CustomPlaylistData Playlist);
+    CustomPlaylistData Playlist, CustomPlaylistResumeData? Resume = null);
 
 internal sealed record FuzeWatchSnapshot(string MediaId, string Path,
     bool HasProgress, long PositionMilliseconds,
@@ -176,7 +176,7 @@ internal sealed partial class FuzeOperationJournal
     {
         var entry = Get(id) ?? throw new InvalidDataException(
             "L’opération n’existe plus dans le journal.");
-        if (!entry.Undoable || entry.State != FuzeOperationState.UndoAvailable)
+        if (!CanUndo(entry))
             throw new InvalidOperationException("Cette opération n’est plus annulable.");
         UiPerformanceTrace.Event("UNDO_REQUESTED", $"id={id} type={entry.Type}");
         Transition(id, FuzeOperationState.UndoAvailable,
@@ -205,16 +205,78 @@ internal sealed partial class FuzeOperationJournal
         return reader.Read() ? Read(reader) : null;
     }
 
+    internal static long UndoCutoffTicks(int days) =>
+        days == 0 ? DateTime.MaxValue.Ticks : DateTime.UtcNow.AddDays(-days).Ticks;
+
+    internal static bool CanUndo(FuzeJournalEntry entry) =>
+        entry.Undoable && entry.State == FuzeOperationState.UndoAvailable &&
+        entry.CreatedUtc.Ticks > UndoCutoffTicks(FuzeBackupService.LoadPreferences().UndoRetentionDays);
+
+    // Never expire interruption/recovery records or an original operation still
+    // needed to reconcile an interrupted Undo. Other diagnostics are independent.
+    private const string ExpiredUndo = """
+        (undoable=1 OR operation_type='Undo')
+        AND state IN ('UndoAvailable','Undone','Completed','Failed')
+        AND created_ticks <= $cutoff
+        AND NOT EXISTS (SELECT 1 FROM operation_journal AS pending
+            WHERE pending.operation_type='Undo' AND pending.entity_id=operation_journal.operation_id
+            AND pending.state IN ('Pending','InProgress','UndoInProgress','RecoveryRequired'))
+        """;
+
+    private const string PendingBackupCleanup = "expired_undo_backup_ids";
+
+    internal static HashSet<string> PruneExpiredUndo(int days)
+    {
+        using var connection = FuzeCatalogDatabase.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT value FROM catalog_state WHERE key=$key;";
+        command.Parameters.AddWithValue("$key", PendingBackupCleanup);
+        var pending = command.ExecuteScalar() as string ?? "";
+        command.Parameters.Clear();
+        var backups = pending.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Where(id => Guid.TryParseExact(id, "N", out _)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        command.CommandText = "DELETE FROM operation_journal WHERE " + ExpiredUndo + " RETURNING backup_id;";
+        command.Parameters.AddWithValue("$cutoff", UndoCutoffTicks(days));
+        using (var reader = command.ExecuteReader())
+            while (reader.Read())
+                if (Guid.TryParseExact(reader.GetString(0), "N", out _))
+                    backups.Add(reader.GetString(0));
+        if (backups.Count > 0)
+        {
+            command.Parameters.Clear();
+            command.CommandText = "SELECT backup_id FROM operation_journal WHERE backup_id<>'';";
+            using var references = command.ExecuteReader();
+            while (references.Read()) backups.Remove(references.GetString(0));
+        }
+        // Keep only IDs (never file paths) until the archive cleanup succeeds.
+        // A locked backup or a restart between SQL and disk cleanup is retryable.
+        if (pending.Length != 0 || backups.Count != 0)
+            FuzeCatalogDatabase.WriteState(connection, transaction, PendingBackupCleanup, string.Join(",", backups));
+        transaction.Commit();
+        return backups;
+    }
+
+    internal static void SavePendingBackupCleanup(IEnumerable<string> ids)
+    {
+        using var connection = FuzeCatalogDatabase.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        FuzeCatalogDatabase.WriteState(connection, transaction, PendingBackupCleanup, string.Join(",", ids));
+        transaction.Commit();
+    }
+
     public IReadOnlyList<FuzeJournalEntry> Recent(int limit = 100)
     {
         using var connection = FuzeCatalogDatabase.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT * FROM operation_journal WHERE (
-            """ + CurrentOperationPredicate + """
+            """ + CurrentOperationPredicate + ") AND NOT (" + ExpiredUndo + """
             )
             ORDER BY created_ticks DESC LIMIT $limit;
             """;
+        command.Parameters.AddWithValue("$cutoff", UndoCutoffTicks(FuzeBackupService.LoadPreferences().UndoRetentionDays));
         command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 1000));
         using var reader = command.ExecuteReader();
         var entries = new List<FuzeJournalEntry>();

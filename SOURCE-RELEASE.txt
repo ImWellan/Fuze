@@ -1,5 +1,5 @@
-Fuze Windows 1.0.6 - corresponding source
-Product source snapshot SHA-256 (APP-SOURCES-SHA256.txt): 0425C07B06E9534889716777F80E20B09132A69ADB6590D8A73CE621C1EA66B9
+Fuze Windows 1.0.7 - corresponding source
+Product source snapshot SHA-256 (APP-SOURCES-SHA256.txt): 039B8FA3F0ED4733AB5C7E47D51A3CAED8F3BD52FB6A495063E34B52E0B59CAA
 Target: win-x64, self-contained .NET, Release
 .NET SDK: 10.0.302
 Inno Setup: 0.0.0.0
@@ -9,11 +9,13 @@ sources in this ZIP. See docs/WindowsIntegratedUpdates.md for the compiler.
 Native build record: BUILD-INFO.txt and Native Build Logs (shared native build;
 the old application executable and version in that record refer to Fuze Lite).
 See THIRD-PARTY-SOURCE-MANIFEST.md for exact native revisions and binary hashes.
-Rebuild libmpv, the FFmpeg CLI and the Vulkan loader using the native recipe,
-sources and patches. Place the verified binaries under Native/ as libmpv-2.dll,
-ffmpeg.exe and vulkan-1.dll before compiling the Windows application.
+The build runs tools/RestoreFuzeWindowsNative.ps1 to verify the three binaries
+in Native/ and restore missing files from the pinned release without installing it.
+For offline native builds, set FUZE_WINDOWS_OFFLINE=1 and supply the verified
+libmpv-2.dll, ffmpeg.exe and vulkan-1.dll in Native/ first. The native recipe,
+sources and patches are included for rebuilding the components.
 
 Local rebuild:
-powershell -NoProfile -File tools/BuildFuzeWindowsSetup.ps1 -Version 1.0.6
+powershell -NoProfile -File tools/BuildFuzeWindowsSetup.ps1 -Version 1.0.7
 Stable packaging additionally needs the matching release signing key and
 a separate distribution review. No private signing key is in this archive.

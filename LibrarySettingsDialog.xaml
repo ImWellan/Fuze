@@ -621,6 +621,10 @@
                                     <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.Retention}" Description="{secondary:LocalizedKey Settings.Backup.Retention.Description}">
                                         <TextBox x:Name="BackupRetentionTextBox" HorizontalAlignment="Left" Style="{StaticResource SettingsNumberBox}" TextChanged="BackupPreferences_OnChanged" />
                                     </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.UndoDays}" Description="{secondary:LocalizedKey Settings.Backup.UndoDays.Description}">
+                                        <TextBox x:Name="UndoRetentionDaysTextBox" HorizontalAlignment="Left" Style="{StaticResource SettingsNumberBox}"
+                                                 MaxLength="3" TextAlignment="Center" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Backup.UndoDays}" />
+                                    </controls:SettingItem>
                                     <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.Location}" Description="{secondary:LocalizedKey Settings.Backup.Location.Description}">
                                         <Button Content="{secondary:LocalizedKey Settings.Backup.ChangeLocation}" HorizontalAlignment="Left" Height="34" Padding="12,0" Style="{StaticResource FuseSettingsButton}" Click="ChooseBackupDirectory_OnClick" />
                                     </controls:SettingItem>

@@ -280,6 +280,7 @@ public partial class MainWindow : Window
     private const double LibraryPosterTitleHeight = 42d;
     private const double LibraryPosterYearHeight = 18d;
     private const double LibraryPosterTextVerticalPadding = 2d;
+    private const double AdditionalMediaCardWidth = 180d;
     private double _libraryListSizePercent = FixedLibraryListSizePercent;
     private bool _isUpdatingLibrarySizeControl;
     private bool _isUpdatingPlaylistOverviewSortControls;
@@ -424,6 +425,8 @@ public partial class MainWindow : Window
     private Dictionary<string, CustomPlaylistData> _libraryEmbeddedPlaylists =>
         _libraryViewModel.EmbeddedPlaylists;
     private readonly HashSet<Button> _loadedLibrarySelectionButtons = [];
+    private readonly HashSet<Button> _loadedLibraryCardActions = [];
+    private bool _cardActionsHiddenForSelection;
     private int _libraryVirtualColumns;
     private bool _libraryVirtualDuplicateContext;
     private int _libraryElementCountRefreshGeneration;
@@ -1751,6 +1754,8 @@ public partial class MainWindow : Window
                 !GlobalSearchResultsPopup.IsOpen &&
                 !FuzeBackupService.IsBusy;
             _ = _sqlMaintenanceService.TryRunIfIdleAsync(ready);
+            if (ready && _applicationStartupReady && !HasActiveVideoPlayback && !_startupCloseRequested)
+                FuzeBackupService.RequestUndoCleanup(force: false);
         };
         SafeModeRecoveryMenuItem.Visibility = _safeMode.IsSafeMode
             ? Visibility.Visible : Visibility.Collapsed;
@@ -4659,7 +4664,7 @@ public partial class MainWindow : Window
         var selectedName = string.Equals(criterion, "Playlists",
             StringComparison.OrdinalIgnoreCase)
             ? LibraryFilterValueCombo?.SelectedItem as string : null;
-        var playlists = _customPlaylists
+        var playlists = VisibleCustomPlaylists()
             .Where(item => item.ShowInLibrary &&
                 string.Equals(item.LibraryName, library.Name,
                     StringComparison.OrdinalIgnoreCase) &&
@@ -4691,7 +4696,7 @@ public partial class MainWindow : Window
 
     private IEnumerable<CustomPlaylistData> GetOrderedCustomPlaylists()
     {
-        var playlists = _customPlaylists.AsEnumerable();
+        var playlists = VisibleCustomPlaylists();
         return _customPlaylistOverviewSortKey switch
         {
             "library" => _customPlaylistOverviewSortDescending
@@ -5152,6 +5157,12 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: CustomPlaylistData playlist })
             return;
 
+        if (_librarySelectionModeActive)
+        {
+            e.Handled = true;
+            ToggleCustomPlaylistSelection(playlist);
+            return;
+        }
         OpenCustomPlaylistDetails(playlist);
     }
 
@@ -6282,100 +6293,113 @@ public partial class MainWindow : Window
         AddConfiguredContextAction(menu, ContextActionIds.EditPlaylist, "Modifier la playlist",
             () => EditCustomPlaylist(playlist));
         AddConfiguredContextAction(menu, ContextActionIds.DeletePlaylist, "Supprimer la playlist",
-            () => DeleteCustomPlaylist(playlist));
+            () => ConfirmPlaylistDeletion([playlist], fromSelection: false));
         OpenContextMenu(menu, button, PlacementMode.Bottom);
     }
 
-    private async void DeleteCustomPlaylist(CustomPlaylistData playlist)
+    // Hide immediately, but keep the durable session intact until the journal
+    // has the undo data. Each batch takes its ordinals after the preceding one.
+    private readonly HashSet<CustomPlaylistData> _pendingPlaylistDeletes = [];
+    private Task _playlistDeleteTail = Task.CompletedTask;
+
+    private IEnumerable<CustomPlaylistData> VisibleCustomPlaylists() =>
+        _customPlaylists.Where(item => !_pendingPlaylistDeletes.Contains(item));
+
+    private void RemovePendingPlaylistCards()
     {
-        var confirmation = new ConfirmCloseDialog(
-            "Supprimer la playlist",
-            "Êtes-vous sûr de vouloir supprimer cette playlist ?",
-            CustomPlaylistDeletionWarning,
-            "Supprimer",
-            destructive: true,
-            expandForLongDescription: true);
-        confirmation.Loaded += (_, _) => BringAuxiliaryDialogAboveVideo(confirmation);
-        confirmation.Activated += (_, _) => BringAuxiliaryDialogAboveVideo(confirmation);
-        if (ShowModalDialog(() => FusePlayer.Services.SecondaryWindowService.ShowDialog(confirmation, this)) != true)
-            return;
-
-        if (!await DeletePlaylistsWithJournalAsync([playlist]))
-            return;
-
-        var wasOpen = ReferenceEquals(_selectedCustomPlaylist, playlist);
-        if (wasOpen)
+        var remaining = _librarySelectablePlaylistsInDisplayOrder
+            .Where(item => !_pendingPlaylistDeletes.Contains(item)).ToArray();
+        if (remaining.Length == 0)
         {
-            RestoreNormalPlaylistSortIfSmart();
-            _selectedCustomPlaylist = null;
-            ResetLibraryMediaSelection();
+            RefreshLibraryPlaylistsCards();
+            return;
         }
-
-        RefreshLibraryPlaylistsCards();
-        RefreshLibraryAfterPlaylistChange();
-
-        if (wasOpen && _isLibraryPlaylistsVisible)
+        _librarySelectablePlaylistsInDisplayOrder = remaining;
+        foreach (var panel in new Panel?[] { LibraryPlaylistsCardsPanel,
+                     LibraryPlaylistsListCardsPanel, LibraryPlaylistsRowCardsPanel })
         {
-            SetLibraryPlaylistsHeaderControlsVisible(true);
-            if (LibraryPlaylistsOverviewPanel is not null)
-                LibraryPlaylistsOverviewPanel.Visibility = Visibility.Visible;
-            if (LibraryPlaylistDetailsPanel is not null)
-                LibraryPlaylistDetailsPanel.Visibility = Visibility.Collapsed;
-            if (LibraryContentTitleText is not null)
-                LibraryContentTitleText.Text = LocalizationService.Get("Playlists");
+            if (panel is null) continue;
+            for (var i = panel.Children.Count - 1; i >= 0; i--)
+                if (panel.Children[i] is FrameworkElement { Tag: CustomPlaylistData playlist } &&
+                    _pendingPlaylistDeletes.Contains(playlist))
+                    panel.Children.RemoveAt(i);
         }
-        ShowToast(LocalizationService.Get("Playlist supprimée."));
+        UpdateLibrarySelectionPresentation();
     }
 
-    private async Task<bool> DeletePlaylistsWithJournalAsync(
-        IReadOnlyList<CustomPlaylistData> playlists)
+    private async Task DeletePlaylistsWithJournalAsync(Task previous,
+        HashSet<CustomPlaylistData> targets)
     {
-        if (playlists.Count == 0) return true;
-        if (!await RequirePreOperationBackupAsync(
-                $"Suppression de {playlists.Count} playlist(s)"))
-            return false;
-        var ordered = _customPlaylists.ToArray();
-        var removed = playlists.Select(playlist =>
-            new FuzeDeletedPlaylist(Array.IndexOf(ordered, playlist), playlist))
-            .OrderBy(item => item.Ordinal).ToArray();
-        var ids = playlists.Select(playlist => playlist.Id)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        await previous;
+        var title = LocalizationService.FormatKey("Settings.Backup.Reason.DeletePlaylists", targets.Count);
+        var task = _backgroundTaskScheduler.BeginOperation(
+            $"playlist:delete:{Guid.NewGuid():N}", "playlist.delete", title,
+            BackgroundWorkPriority.UserSynchronization, isCritical: true);
         FuzeJournalEntry? entry = null;
+        var removed = _customPlaylists.Select((playlist, ordinal) => (playlist, ordinal))
+            .Where(item => targets.Contains(item.playlist)).ToArray();
+        var changed = false;
         try
         {
-            entry = _operationJournal.Create("PlaylistDelete",
-                playlists.Count == 1
-                    ? $"Playlist « {playlists[0].Name} » supprimée"
-                    : $"{playlists.Count} playlists supprimées",
-                playlists.Count == 1 ? playlists[0].Id :
-                    "batch:" + Guid.NewGuid().ToString("N"),
-                removed, ids.ToArray(), null, undoable: true,
-                _lastPreOperationBackupId);
-            _operationJournal.Start(entry.Id);
+            var ids = targets.Select(item => item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (!CanPersistSession() || removed.Length != targets.Count || ids.Count != targets.Count ||
+                _customPlaylists.Count(item => ids.Contains(item.Id)) != ids.Count)
+                throw new InvalidOperationException(LocalizationService.Get("La suppression des playlists n’a pas pu être enregistrée."));
+
+            var before = removed.Select(item => new FuzeDeletedPlaylist(item.ordinal,
+                CloneCustomPlaylist(item.playlist), GetCustomPlaylistResume(item.playlist))).ToArray();
+            entry = await Task.Run(() => _operationJournal.Create("PlaylistDelete",
+                before.Length == 1 ? $"Playlist « {before[0].Playlist.Name} » supprimée"
+                    : $"{before.Length} playlists supprimées",
+                before.Length == 1 ? before[0].Playlist.Id : "batch:" + Guid.NewGuid().ToString("N"),
+                before, ids.ToArray(), null, undoable: true));
+            await Task.Run(() => _operationJournal.Start(entry.Id));
+            // A library change or a restore may have replaced the live objects
+            // while the journal was being written. Never remove a replacement.
+            if (!CanPersistSession() || removed.Any(item => item.ordinal >= _customPlaylists.Count ||
+                    !ReferenceEquals(_customPlaylists[item.ordinal], item.playlist)) ||
+                !_customPlaylists.Where(item => ids.Contains(item.Id)).SequenceEqual(removed.Select(item => item.playlist)))
+                throw new InvalidOperationException(LocalizationService.Get("La suppression des playlists n’a pas pu être enregistrée."));
             _playlistService.RemoveByIds(ids);
-            if (!PersistSession())
-                throw new IOException("La suppression des playlists n’a pas pu être enregistrée.");
-            _operationJournal.Complete(entry.Id, undoable: true);
-            ShowLatestOperation(entry.Id);
-            return true;
+            changed = true;
+            if (!await SavePlaylistDeletionAsync())
+                throw new IOException(LocalizationService.Get("La suppression des playlists n’a pas pu être enregistrée."));
+            await Task.Run(() => _operationJournal.Complete(entry.Id, undoable: true));
         }
         catch (Exception error)
         {
-            foreach (var item in removed)
-                if (!_customPlaylists.Any(candidate =>
-                        string.Equals(candidate.Id, item.Playlist.Id,
-                            StringComparison.OrdinalIgnoreCase)))
-                    _playlistService.Insert(item.Ordinal, item.Playlist);
-            if (entry is not null)
+            if (changed)
+                foreach (var item in removed)
+                    _playlistService.Insert(item.ordinal, item.playlist);
+            _pendingPlaylistDeletes.ExceptWith(targets);
+            task.Fail(error.Message);
+            RefreshLibraryPlaylistsCards();
+            RefreshLibraryAfterPlaylistChange();
+            try
             {
-                if (PersistSession()) _operationJournal.Fail(entry.Id, error);
-                else _operationJournal.RequireRecovery(entry.Id, error.ToString());
+                var restored = !changed || PersistSession(preserveLocalState: true);
+                if (entry is not null)
+                {
+                    if (restored) _operationJournal.Fail(entry.Id, error);
+                    else _operationJournal.RequireRecovery(entry.Id, error.ToString());
+                }
+            }
+            catch (Exception recoveryError)
+            {
+                UiPerformanceTrace.Event("PLAYLIST_DELETE_RECOVERY_FAILED", recoveryError.ToString());
             }
             FuzeMessageBox.Show(DialogOwnerWindow, error.Message,
-                "Suppression de playlists", MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return false;
+                title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
+        _pendingPlaylistDeletes.ExceptWith(targets);
+        task.Complete();
+        QueueCardQuickActionRefresh();
+        if (_startupCloseRequested) return;
+        ShowLatestOperation(entry.Id);
+        ShowToast(targets.Count == 1 ? LocalizationService.Get("Playlist supprimée.")
+            : LocalizationService.Format("{0} playlists supprimées.", targets.Count));
     }
 
     private async void EditCustomPlaylist(CustomPlaylistData playlist)
@@ -15466,9 +15490,36 @@ public partial class MainWindow : Window
         {
             button.Loaded += (_, _) => _loadedLibrarySelectionButtons.Add(button);
             button.Unloaded += (_, _) => _loadedLibrarySelectionButtons.Remove(button);
+            button.Click += click;
         }
-        button.Click += click;
+        else
+        {
+            // Includes center Play, the three-dot menu and custom corner actions.
+            // Recycled cards must pick up the current mode when they reappear.
+            if (_librarySelectionModeActive)
+                ApplyLibraryCardActionMode(button);
+            button.Loaded += (_, _) =>
+            {
+                _loadedLibraryCardActions.Add(button);
+                ApplyLibraryCardActionMode(button);
+            };
+            button.Unloaded += (_, _) => _loadedLibraryCardActions.Remove(button);
+            button.Click += (sender, e) =>
+            {
+                // Quick actions can also raise Click directly, bypassing hit testing.
+                if (_librarySelectionModeActive) e.Handled = true;
+                else click(sender, e);
+            };
+        }
         return button;
+    }
+
+    private void ApplyLibraryCardActionMode(Button button)
+    {
+        // Hidden keeps list columns in place and lets the card receive the click.
+        // Hover effects change opacity only, so they cannot reveal a hidden action.
+        button.Visibility = _librarySelectionModeActive ? Visibility.Hidden : Visibility.Visible;
+        button.IsEnabled = !_librarySelectionModeActive;
     }
 
     private void SetLibraryOverlayVisibilityOnHover(FrameworkElement host,
@@ -16541,6 +16592,12 @@ public partial class MainWindow : Window
     private void UpdateLibrarySelectionPresentation()
     {
         var perfStarted = UiPerformanceTrace.Start();
+        if (_cardActionsHiddenForSelection != _librarySelectionModeActive)
+        {
+            _cardActionsHiddenForSelection = _librarySelectionModeActive;
+            foreach (var action in _loadedLibraryCardActions.ToArray())
+                ApplyLibraryCardActionMode(action);
+        }
         var playlistScope = _librarySelectionModeActive &&
             string.Equals(_librarySelectionScope, "playlists",
                 StringComparison.Ordinal);
@@ -16655,7 +16712,9 @@ public partial class MainWindow : Window
         if (locations.Count == 0 || _customPlaylists.Count == 0)
             return;
 
-        var dialog = new PlaylistSelectionDialog(_customPlaylists);
+        var available = VisibleCustomPlaylists().ToArray();
+        if (available.Length == 0) return;
+        var dialog = new PlaylistSelectionDialog(available);
         dialog.Loaded += (_, _) => BringAuxiliaryDialogAboveVideo(dialog);
         dialog.Activated += (_, _) => BringAuxiliaryDialogAboveVideo(dialog);
         if (ShowModalDialog(() => FusePlayer.Services.SecondaryWindowService.ShowDialog(dialog, this)) != true ||
@@ -16711,20 +16770,25 @@ public partial class MainWindow : Window
             "{0} élément(s) ajouté(s) aux playlists.", addedCount));
     }
 
-    private async void LibrarySelectionDeletePlaylistButton_OnClick(object sender,
+    private void LibrarySelectionDeletePlaylistButton_OnClick(object sender,
         RoutedEventArgs e)
     {
         e.Handled = true;
-        var selected = GetOrderedSelectedCustomPlaylists();
-        if (selected.Count == 0)
+        ConfirmPlaylistDeletion(GetOrderedSelectedCustomPlaylists(), fromSelection: true);
+    }
+
+    private void ConfirmPlaylistDeletion(IReadOnlyList<CustomPlaylistData> selected, bool fromSelection)
+    {
+        if (_startupCloseRequested || selected.Count == 0 ||
+            selected.Any(item => _pendingPlaylistDeletes.Contains(item)))
             return;
 
         var title = selected.Count == 1
             ? "Supprimer la playlist"
-            : "Supprimer les playlists";
+            : LocalizationService.Get("Supprimer les playlists");
         var message = selected.Count == 1
             ? "Êtes-vous sûr de vouloir supprimer cette playlist ?"
-            : $"Êtes-vous sûr de vouloir supprimer ces {selected.Count} playlists ?";
+            : LocalizationService.Format("Êtes-vous sûr de vouloir supprimer ces {0} playlists ?", selected.Count);
         var confirmation = new ConfirmCloseDialog(
             title,
             message,
@@ -16737,23 +16801,22 @@ public partial class MainWindow : Window
         if (ShowModalDialog(() => FusePlayer.Services.SecondaryWindowService.ShowDialog(confirmation, this)) != true)
             return;
 
-        var selectedIds = selected
-            .Select(playlist => playlist.Id)
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var wasOpen = _selectedCustomPlaylist is not null &&
-            selectedIds.Contains(_selectedCustomPlaylist.Id);
-
-        if (!await DeletePlaylistsWithJournalAsync(selected))
+        var targets = selected.ToHashSet();
+        if (_startupCloseRequested || targets.Overlaps(_pendingPlaylistDeletes) ||
+            !targets.IsSubsetOf(_customPlaylists))
             return;
+        _pendingPlaylistDeletes.UnionWith(targets);
+        _playlistDeleteTail = DeletePlaylistsWithJournalAsync(_playlistDeleteTail, targets);
+
+        var wasOpen = _selectedCustomPlaylist is not null && targets.Contains(_selectedCustomPlaylist);
         if (wasOpen)
         {
             RestoreNormalPlaylistSortIfSmart();
             _selectedCustomPlaylist = null;
         }
 
-        ResetLibraryMediaSelection();
-        RefreshLibraryPlaylistsCards();
+        if (wasOpen || fromSelection) ResetLibraryMediaSelection();
+        RemovePendingPlaylistCards();
         RefreshLibraryAfterPlaylistChange();
 
         if (wasOpen && _isLibraryPlaylistsVisible)
@@ -16766,10 +16829,6 @@ public partial class MainWindow : Window
             if (LibraryContentTitleText is not null)
                 LibraryContentTitleText.Text = LocalizationService.Get("Playlists");
         }
-
-        ShowToast(selected.Count == 1
-            ? "Playlist supprimée."
-            : $"{selected.Count} playlists supprimées.");
     }
 
     private void ApplyWatchedStateToLibrarySelection(bool watched)
@@ -23050,6 +23109,7 @@ public partial class MainWindow : Window
         section.Children.Add(new TextBlock
         {
             Text = heading,
+            TextWrapping = TextWrapping.Wrap,
             Foreground = global::FusePlayer.Services.ThemeService.Brush("IconAccentBrush"),
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
@@ -23065,9 +23125,6 @@ public partial class MainWindow : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             CanContentScroll = false,
             PanningMode = PanningMode.HorizontalOnly,
-            // Les cartes font 284 px et la barre Fuse 16,5 px. Garder 5 px
-            // entre les deux donne une hauteur totale de 305,5 px.
-            Height = 305.5,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
         // Ne pas redéfinir HorizontalScrollBarButtonWidthKey ici. WPF utilise
@@ -23083,6 +23140,7 @@ public partial class MainWindow : Window
         var row = new StackPanel
         {
             Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 3, 0, 8),
             HorizontalAlignment = HorizontalAlignment.Left
         };
         AppendLibraryAdditionalMediaCards(row, cards,
@@ -23132,8 +23190,11 @@ public partial class MainWindow : Window
             // La zone de survol/clic suit exactement la largeur du poster.
             // Les marges compensent la différence pour conserver le même
             // emplacement du poster et le même pas entre les cartes.
-            Width = 180,
-            Height = 284,
+            Width = AdditionalMediaCardWidth,
+            // Annuler la hauteur de navigation (38) : le titre et l'année
+            // déterminent la hauteur réelle de la carte et de sa rangée.
+            Height = double.NaN,
+            VerticalAlignment = VerticalAlignment.Top,
             Padding = new Thickness(0),
             Margin = new Thickness(7, 0, 19, 0),
             Content = CreateLibraryAdditionalMediaCardContent(card),
@@ -23152,9 +23213,7 @@ public partial class MainWindow : Window
     private FrameworkElement CreateLibraryAdditionalMediaCardContent(
         LibraryAdditionalMediaCard card)
     {
-        const double cardWidth = 180d;
-        const double posterWidth = 180d;
-        const double posterHeight = 220d;
+        const double cardWidth = AdditionalMediaCardWidth;
         var content = new StackPanel
         {
             Width = cardWidth,
@@ -23162,8 +23221,8 @@ public partial class MainWindow : Window
         };
         var poster = new Border
         {
-            Width = posterWidth,
-            Height = posterHeight,
+            Width = cardWidth,
+            Height = cardWidth * 1.5d,
             Background = Brushes.Transparent,
             CornerRadius = new CornerRadius(0),
             ClipToBounds = true,
@@ -23181,7 +23240,7 @@ public partial class MainWindow : Window
         // Réutiliser la variante 500 px déjà préchauffée au démarrage pour
         // que les médias associés apparaissent sans second flash de lecture.
         QueueLibraryBorderImageLoad(poster, card.PosterLocalPath, 500,
-            Stretch.UniformToFill, new Thickness(0));
+            Stretch.Uniform, new Thickness(0));
         content.Children.Add(poster);
         content.Children.Add(new TextBlock
         {
@@ -23192,9 +23251,7 @@ public partial class MainWindow : Window
             FontWeight = FontWeights.SemiBold,
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            TextTrimming = TextTrimming.CharacterEllipsis,
             Width = cardWidth,
-            MaxHeight = 44,
             Margin = new Thickness(0, 7, 0, 0)
         });
         if (!string.IsNullOrWhiteSpace(card.Year))
@@ -23203,6 +23260,7 @@ public partial class MainWindow : Window
                 Text = $"({card.Year})",
                 Foreground = global::FusePlayer.Services.ThemeService.Brush("TextSecondaryShade037"),
                 FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
                 TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 1, 0, 0)
@@ -24374,8 +24432,6 @@ public partial class MainWindow : Window
     private FrameworkElement CreateLibraryPersonKnownForCard(
         TmdbKnownForMetadata item)
     {
-        const double cardWidth = 194d;
-        const double cardHeight = 284d;
         var key = GetRelatedMediaKey(item);
         if (_libraryPersonOwnedMediaByTmdbKey.TryGetValue(key,
                 out var ownedCard) && !string.IsNullOrWhiteSpace(ownedCard.LocalPath) &&
@@ -24394,9 +24450,9 @@ public partial class MainWindow : Window
             item.Title, item.Year, item.PosterLocalPath, null);
         return new Border
         {
-            Width = cardWidth,
-            Height = cardHeight,
-            Margin = new Thickness(0, 0, 12, 0),
+            Width = AdditionalMediaCardWidth,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(7, 0, 19, 0),
             Child = CreateLibraryAdditionalMediaCardContent(externalCard)
         };
     }
@@ -41489,13 +41545,18 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (FuzeBackupService.LoadPreferences().UndoRetentionDays == 0)
+            {
+                OperationBanner.Visibility = Visibility.Collapsed;
+                FuzeBackupService.RequestUndoCleanup();
+                return;
+            }
             var entry = _operationJournal.Get(id);
             if (entry is null) return;
             OperationBannerText.Text = LocalizationService.Format("Dernière opération : « {0} »",
                 OperationJournalDisplay.Description(entry));
             OperationUndoButton.Tag = entry.Id;
-            OperationUndoButton.Visibility = entry.State ==
-                FuzeOperationState.UndoAvailable && entry.Undoable
+            OperationUndoButton.Visibility = FuzeOperationJournal.CanUndo(entry)
                 ? Visibility.Visible : Visibility.Collapsed;
             OperationBanner.Visibility = Visibility.Visible;
             _operationBannerTimer.Stop();
@@ -41523,8 +41584,7 @@ public partial class MainWindow : Window
         {
             original = _operationJournal.Get(id) ?? throw new InvalidDataException(
                 "Opération introuvable.");
-            if (original.State != FuzeOperationState.UndoAvailable ||
-                !original.Undoable)
+            if (!FuzeOperationJournal.CanUndo(original))
                 throw new InvalidOperationException("Cette opération n’est plus annulable.");
             if (_operationJournal.HasLaterAppliedOperation(original))
                 throw new InvalidOperationException(
@@ -41532,6 +41592,8 @@ public partial class MainWindow : Window
             if (original.Type is "HealthMissingFilesDelete" or "HealthMediaRelocation" or "HealthMetadataDelete")
             {
                 if (!await RequirePreOperationBackupAsync("Annulation d’une opération ciblée sur les fichiers du catalogue")) return false;
+                if (!FuzeOperationJournal.CanUndo(original))
+                    throw new InvalidOperationException("Cette opération n’est plus annulable.");
                 await RunScheduled(() => _mediaRepository.UndoCatalogueFiles(original));
                 _healthCenterService.RequestAnalysis(_mediaLibraries.Select(CloneMediaLibrary).ToArray(), _hideLibraryPlaylistsNavigation, false);
                 ShowLatestOperation(original.Id);
@@ -41711,7 +41773,11 @@ public partial class MainWindow : Window
             else if (original.Type == "PlaylistDelete")
             {
                 foreach (var saved in deletedPlaylists.OrderBy(item => item.Ordinal))
+                {
                     _playlistService.Insert(saved.Ordinal, saved.Playlist);
+                    if (saved.Resume is { } resume)
+                        _customPlaylistResumes.TryAdd(saved.Playlist.Id, resume);
+                }
                 if (!PersistSession())
                     throw new IOException("Les playlists restaurées n’ont pas pu être enregistrées.");
             }
@@ -42032,24 +42098,58 @@ public partial class MainWindow : Window
 
     private int _sessionCheckpointDirty;
 
+    private bool _playlistCheckpointInProgress;
+
+    private bool CanPersistSession() => _applicationStartupReady &&
+        (!_safeMode.IsSafeMode || _safeModeSettingsApproved) &&
+        !FuzeBackupService.RestorationInProgress && !FuzeBackupService.RestorationAppliedThisProcess;
+
+    private async Task<bool> SavePlaylistDeletionAsync()
+    {
+        if (!CanPersistSession()) return false;
+        var snapshot = CaptureSessionSnapshot();
+        var generation = Interlocked.Increment(ref _sessionSynchronousSaveGeneration);
+        _playlistCheckpointInProgress = true;
+        try
+        {
+            // Do not let an older playback checkpoint reinsert a deleted list,
+            // or overwrite a more recent settings change with our snapshot.
+            var saved = await Task.Run<bool?>(() =>
+            {
+                lock (_sessionSaveLock)
+                {
+                    if (generation != Volatile.Read(ref _sessionSynchronousSaveGeneration))
+                        return null;
+                    if (FuzeBackupService.RestorationInProgress || FuzeBackupService.RestorationAppliedThisProcess)
+                        return false;
+                    return _mediaRepository.SaveSessionMediaState(snapshot) && _sessionStore.Save(snapshot);
+                }
+            });
+            return saved ?? PersistSession(preserveLocalState: true);
+        }
+        finally
+        {
+            _playlistCheckpointInProgress = false;
+            if (Interlocked.Exchange(ref _sessionCheckpointDirty, 0) != 0 && !_startupCloseRequested)
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                    new Action(() => { if (!_startupCloseRequested) PersistSession(saveAsynchronously: true); }));
+        }
+    }
+
     private bool PersistSession(bool saveAsynchronously = false, bool preserveLocalState = false)
     {
         using var operation = UiPerformanceTrace.EnterUiOperation("session.capture");
         // Playback callers request a queued checkpoint explicitly. Transactional
         // edit/undo callers still receive their real durable-commit result.
-        if (saveAsynchronously && Volatile.Read(ref _backgroundSessionSavePending) != 0)
+        if (saveAsynchronously && (_playlistCheckpointInProgress ||
+            Volatile.Read(ref _backgroundSessionSavePending) != 0))
         {
             Volatile.Write(ref _sessionCheckpointDirty, 1);
             return true;
         }
-        if (!_applicationStartupReady) return false;
-        if (_safeMode.IsSafeMode && !_safeModeSettingsApproved)
-            return false;
         // A restore works from durable snapshots and closes Fuze immediately.
         // An old in-memory ViewModel must not overwrite the restored state.
-        if (FuzeBackupService.RestorationInProgress ||
-            FuzeBackupService.RestorationAppliedThisProcess)
-            return false;
+        if (!CanPersistSession()) return false;
         if (!preserveLocalState)
         {
             SaveCurrentMediaPlaybackPreferences();
@@ -42484,6 +42584,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             if (_displayRefreshCloseInProgress) return;
             _displayRefreshCloseInProgress = true;
+            await _playlistDeleteTail;
             if (!FuzeBackupService.RestorationAppliedThisProcess)
                 await InitialWindowPlacement.SaveAsync(_isFullscreen || _fullscreenTransitionInProgress
                     ? _normalWindowStateBeforeFullscreen : InitialWindowPlacement.Capture(this));

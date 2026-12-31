@@ -539,6 +539,7 @@ public partial class PhonePairingDialog : Window
         if (access.Guest) DeviceGuest.IsChecked = true;
         else DeviceOwner.IsChecked = true;
         DeviceTracking.IsChecked = !access.Guest || access.Tracking;
+        DeviceRecent.IsChecked = access.ShowRecent;
         DeviceDownload.IsChecked = access.Guest && access.Downloads;
         DeviceCustomTransfer.IsChecked = access.TransferMbps is not null;
         DeviceTransferRate.Text = FormatRate(access.TransferMbps ?? DeviceTransferLimits.Current.PerDevice);
@@ -551,7 +552,8 @@ public partial class PhonePairingDialog : Window
     private bool HasDeviceEdits()
     {
         return _deviceAccess is { } access &&
-            (HasPermissionEdits(access) || !TryReadDeviceTransferRate(out var rate) || rate != access.TransferMbps);
+            ((DeviceRecent.IsChecked == true) != access.ShowRecent || HasPermissionEdits(access) ||
+             !TryReadDeviceTransferRate(out var rate) || rate != access.TransferMbps);
     }
 
     private bool HasPermissionEdits(LocalAccounts.PairedDeviceAccess access)
@@ -669,12 +671,13 @@ public partial class PhonePairingDialog : Window
                 LocalizationService.GetKey("Settings.Devices.RestoreOwnerButton"), requireExplicitConfirmation: true);
             if (SecondaryWindowService.ShowDialog(confirm, this) != true) return;
         }
+        bool? recentChange = DeviceRecent.IsChecked == access.ShowRecent ? null : DeviceRecent.IsChecked;
         var (tracking, downloads, selected) = (DeviceTracking.IsChecked == true,
             DeviceDownload.IsChecked == true, SelectedLibraries(DeviceLibraries));
         await RunAsync(async () =>
         {
             if (!await Task.Run(() => LocalAccounts.SavePairedDeviceAccess(scope, device.Id, guest, tracking, downloads,
-                    selected, transferMbps, savePermissions)))
+                    selected, transferMbps, savePermissions, recentChange)))
                 throw new InvalidOperationException(LocalizationService.GetKey("Settings.Devices.AccessUnavailable"));
             await LoadDevicesAsync(scope);
             if (!_closed) StatusText.Text = LocalizationService.GetKey("Settings.Devices.AccessSaved");

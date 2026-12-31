@@ -14,6 +14,10 @@ public partial class MainWindow
     {
         _synopsisDisclosure = new(LibraryDetailOverviewText,
             LibraryDetailOverviewTogglePanel, TextDisclosureKind.MediaSynopsis);
+        LibraryDetailPosterFrame.SizeChanged += (_, _) => FitSeriesSynopsis();
+        LibraryDetailMetadataHeader.SizeChanged += (_, _) => FitSeriesSynopsis();
+        LibraryDetailSeasonsHeading.IsVisibleChanged += (_, _) => FitSeriesSynopsis();
+        FitSeriesSynopsis();
         _biographyDisclosure = new(LibraryPersonBiographyText,
             LibraryPersonBiographyExpandedTogglePanel, TextDisclosureKind.ActorBiography);
         Closed += (_, _) =>
@@ -21,5 +25,15 @@ public partial class MainWindow
             _synopsisDisclosure.Dispose();
             _biographyDisclosure.Dispose();
         };
+    }
+
+    private void FitSeriesSynopsis()
+    {
+        // Measure only the information above the text, never the expanded row.
+        // Wrapping titles, studios and controls can change this height independently.
+        _synopsisDisclosure.FitSynopsisToPoster(
+            LibraryDetailSeasonsHeading.IsVisible && LibraryDetailPosterFrame.ActualHeight > 0
+                ? LibraryDetailPosterFrame.ActualHeight - LibraryDetailMetadataHeader.ActualHeight
+                : null);
     }
 }

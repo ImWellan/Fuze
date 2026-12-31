@@ -87,9 +87,9 @@ public partial class MainWindow
         return library is null ? null : SnapshotMobileLibrary(library);
     }
 
-    internal LocalAccounts.MobileSearchLibrary[] CaptureMobileSearchLibraries() => _mediaLibraries
+    internal LocalAccounts.MobileSearchLibrary[] CaptureMobileSearchLibraries(bool includeRecent = false) => _mediaLibraries
         .Select(library => new LocalAccounts.MobileSearchLibrary(LibraryIndexStore.GetLibraryKey(library),
-            SnapshotMobileLibrary(library), GetLibraryCoverIcon(library)))
+            SnapshotMobileLibrary(library, includeRecent), GetLibraryCoverIcon(library)))
         .DistinctBy(library => library.Id).ToArray();
 
     private LibraryHomeSnapshotSection[]? _mobileHomeSections;
@@ -103,7 +103,7 @@ public partial class MainWindow
             {
                 var library = group.First();
                 return new LocalAccounts.MobileHomeLibrary(LibraryIndexStore.GetLibraryKey(library),
-                    SnapshotMobileLibrary(library));
+                    SnapshotMobileLibrary(library, includeRecent: true));
             }, StringComparer.OrdinalIgnoreCase);
         var enabled = _homeSections.Where(section => section.Enabled)
             .Select(section => section.Clone()).ToArray();
@@ -128,10 +128,13 @@ public partial class MainWindow
             sections is null && enabled.Length != 0 ? GetLibraryHomeConfigurationFingerprint() : null);
     }
 
-    private static MediaLibraryData SnapshotMobileLibrary(MediaLibraryData library) => new()
+    private static MediaLibraryData SnapshotMobileLibrary(MediaLibraryData library, bool includeRecent = false) => new()
         {
             Name = library.Name, Type = library.Type, UseOriginalTitles = library.UseOriginalTitles,
-            Folders = [.. library.Folders]
+            Folders = [.. library.Folders],
+            RecentlyAdded = includeRecent ? (library.RecentlyAdded ?? [])
+                .Where(item => item is not null && !string.IsNullOrWhiteSpace(item.Path))
+                .Select(item => new LibraryRecentMediaData { Path = item.Path, AddedUtc = item.AddedUtc }).ToList() : []
         };
 
     // Pure presentation owners shared with the Windows catalogue. Called on

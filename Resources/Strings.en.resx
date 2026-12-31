@@ -1450,6 +1450,8 @@
   <data name="{0} • {1} médias" xml:space="preserve"><value>{0} • {1} media items</value></data>
   <data name="Sélection" xml:space="preserve"><value>Selection</value></data>
   <data name="Playlist supprimée." xml:space="preserve"><value>Playlist deleted.</value></data>
+  <data name="{0} playlists supprimées." xml:space="preserve"><value>{0} playlists deleted.</value></data>
+  <data name="La suppression des playlists n’a pas pu être enregistrée." xml:space="preserve"><value>Could not save the playlist deletion.</value></data>
   <data name="Aucune playlist valide sélectionnée. Configurez cette section dans Paramètres → Interface → Accueil." xml:space="preserve"><value>No valid playlist is selected. Configure this section in Settings → Interface → Home.</value></data>
   <data name="Nouvelle sélection" xml:space="preserve"><value>Pick again</value></data>
   <data name="Toutes les sections de l’Accueil sont désactivées" xml:space="preserve"><value>All Home sections are turned off</value></data>
@@ -2040,6 +2042,8 @@
   <data name="Marquer Vu / Non vu" xml:space="preserve"><value>Mark watched / unwatched</value></data>
   <data name="Saison" xml:space="preserve"><value>Season</value></data>
   <data name="Supprimer la playlist" xml:space="preserve"><value>Delete playlist</value></data>
+  <data name="Supprimer les playlists" xml:space="preserve"><value>Delete playlists</value></data>
+  <data name="Êtes-vous sûr de vouloir supprimer ces {0} playlists ?" xml:space="preserve"><value>Are you sure you want to delete these {0} playlists?</value></data>
   <data name="Synchroniser le média" xml:space="preserve"><value>Sync media</value></data>
   <data name="Synchroniser le média associé" xml:space="preserve"><value>Sync linked media</value></data>
   <data name="Petite" xml:space="preserve"><value>Small</value></data>
@@ -2157,6 +2161,10 @@
   <data name="Settings.Backup.RestoreSelection" xml:space="preserve"><value>Restore selected backup</value></data>
   <data name="Settings.Backup.RestoreSelection.Description" xml:space="preserve"><value>Create a safety backup first, then close Fuze to load the restored data.</value></data>
   <data name="Settings.Backup.Retention" xml:space="preserve"><value>Number of automatic backups to keep</value></data>
+  <data name="Settings.Backup.UndoDays" xml:space="preserve"><value>Keep undo history (days)</value></data>
+  <data name="Settings.Backup.UndoDays.Description" xml:space="preserve"><value>1 to 999 days, 7 by default. Set to 0 to keep no undo history. Saving a shorter period removes expired undo entries and their associated backups without affecting manual or scheduled backups.</value></data>
+  <data name="Settings.Backup.UndoDays.Invalid" xml:space="preserve"><value>Enter a whole number from 0 to 999 days.</value></data>
+  <data name="Settings.Diagnostics.Journal.UndoUntil" xml:space="preserve"><value>Undo available until {0:g}, unless a later change conflicts.</value></data>
   <data name="Settings.Backup.Retention.Description" xml:space="preserve"><value>Keep this number of recent backups under the current retention policy.</value></data>
   <data name="Settings.Backup.ScopeAll" xml:space="preserve"><value>Entire catalog and settings</value></data>
   <data name="Settings.Backup.ScopeMedia" xml:space="preserve"><value>Single media item</value></data>
@@ -3308,6 +3316,7 @@
   <data name="Settings.GuestWindows.Forbidden" xml:space="preserve"><value>The host no longer permits this playback or download.</value></data>
   <data name="Settings.GuestWindows.Unsupported" xml:space="preserve"><value>This format cannot be sent by Fuze.</value></data>
   <data name="Settings.GuestWindows.NoLibraries" xml:space="preserve"><value>The host has not shared any libraries with this guest.</value></data>
+  <data name="Settings.GuestWindows.NoRecent" xml:space="preserve"><value>No recent additions in shared libraries.</value></data>
   <data name="Settings.GuestWindows.NoMedia" xml:space="preserve"><value>No media in this library.</value></data>
   <data name="Settings.GuestWindows.TrackingOn" xml:space="preserve"><value>Resume positions and watched status sync across this guest’s devices.</value></data>
   <data name="Settings.GuestWindows.TrackingOff" xml:space="preserve"><value>The host has disabled tracking for this guest.</value></data>
@@ -3481,6 +3490,8 @@
   <data name="Settings.Devices.View.DevicePaused" xml:space="preserve"><value>Paused: {0}</value></data>
   <data name="Settings.Devices.View.SaveAccess" xml:space="preserve"><value>Save access</value></data>
   <data name="Settings.Devices.View.Revoke" xml:space="preserve"><value>Remove access…</value></data>
+  <data name="Settings.Devices.View.Recent" xml:space="preserve"><value>Recently added</value></data>
+  <data name="Settings.Devices.View.RecentHint" xml:space="preserve"><value>Show the latest additions from allowed libraries on this device, even when personal watch history is off.</value></data>
   <data name="Settings.Devices.View.Tracking" xml:space="preserve"><value>Personal watch history</value></data>
   <data name="Settings.Devices.View.TrackingHint" xml:space="preserve"><value>The guest’s progress and watched episodes stay separate from yours.</value></data>
   <data name="Settings.Devices.View.Downloads" xml:space="preserve"><value>Downloads</value></data>

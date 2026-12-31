@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Fuze V1.0.6 release notes</title>
+  <title>Fuze V1.0.7 release notes</title>
   <style>
     body { max-width: 65ch; margin: 3rem auto; padding: 0 1.25rem; font: 1rem/1.6 system-ui, sans-serif; }
     li + li { margin-top: .7rem; }
@@ -13,27 +13,18 @@
 <body>
   <nav aria-label="Language"><a href="../fr/index.html" lang="fr" hreflang="fr">Français</a></nav>
   <main>
-    <h1>Fuze V1.0.6 release notes</h1>
-    <p>Several new features are still in beta. I’m making them available now so you can try them and tell me what works well or what could be better. If you run into a problem, report it on <a href="https://github.com/ImWellan/Fuze/issues">GitHub</a> or email me at <a href="mailto:imwellan@hotmail.com">imwellan@hotmail.com</a>. If possible, include the steps to reproduce it. Thanks for your feedback!</p>
-    <h2>New features</h2>
+    <h1>Fuze V1.0.7 release notes</h1>
+    <h2>What’s new</h2>
     <ul>
-      <li><strong>Redesigned device connections.</strong> Devices are on the left, their permissions are on the right, and the relay has its own tab. The same code works for local and remote pairing. You can rename a device, change its permissions without pairing it again, and view a dated pairing history.</li>
-      <li><strong>PC-to-PC sharing and Guest mode.</strong> Choose which libraries to share without giving guests control of your PC. Guests have separate watch progress, including progress made offline on Windows. Downloads require permission: the host sends the original file, and any conversion runs on the guest’s PC.</li>
-      <li><strong>Cast to your TV.</strong> Fuze’s Cast button brings Miracast and Google Cast together. On Windows, Google Cast uses Chrome and requires video sharing to be enabled. With a compatible version of Fuze Remote, Chromecast can stream directly from your PC, locally or through the relay, without keeping your phone on. Original quality is preferred; when conversion is needed, Fuze offers 1080p or 720p depending on the connection.</li>
-      <li><strong>Settings search.</strong> Both general and player settings support partial matches across titles, labels, and descriptions. Press Enter or select the magnifying glass to search without refreshing on every keystroke.</li>
-      <li><strong>Incomplete collections.</strong> Find series that are missing regular episodes that have already aired. Specials and upcoming episodes do not count. You can also exclude or reinclude a series from its menu without changing your library.</li>
+      <li><strong>Recently added on paired devices.</strong> Guests and owners now see new items from their shared libraries by default. You can hide this section for individual devices in the connection settings.</li>
+      <li><strong>Undo history.</strong> Fuze keeps undo records for 7 days by default. Choose 1 to 999 days, or 0 to keep none. Shortening the period removes expired records and their associated backups without affecting manual or scheduled backups.</li>
     </ul>
-    <h2>Improvements</h2>
+    <h2>Improvements and fixes</h2>
     <ul>
-      <li><strong>Bandwidth and device activity.</strong> Device Connections groups bandwidth limits in one place, with overall limits and per-device overrides. Local and owner playback take priority over guests. Fuze measures bandwidth and warns before closing the app if playback or a download is still active on a paired device.</li>
-      <li><strong>Skipper.</strong> Silent credits replaces Double credits skip. It looks for at least 15 seconds of continuous silence in the last 10% of an episode and requires confirmation from two other episodes in the season. The duration can vary, matching images are no longer required, and a section is not skipped if the sound returns. Intros are analyzed first, and regular credits are still handled separately.</li>
-    </ul>
-    <h2>Bug fixes</h2>
-    <ul>
-      <li><strong>Local seasons and episodes.</strong> Episodes you own stay visible even when TMDB uses different numbering or groups the seasons differently. The Local / Missing filter appears only if an official episode is actually missing. Play shows the adapted season and episode numbers.</li>
-      <li><strong>Adaptations and incomplete collections.</strong> The filter recalculates when you apply or undo a series adaptation. If the approved matches cover all regular episodes that have already aired, the series leaves the filter but stays in your library.</li>
-      <li><strong>Audio-based skips.</strong> Detection can reach closer to the start of a confirmed intro. For regular end credits, it skips only the confirmed section and leaves a margin to reduce the risk of cutting a bonus scene.</li>
-      <li><strong>Paired devices.</strong> Fixed a possible duplicate entry for Android devices and a white flash when selecting a device.</li>
+      <li><strong>Select without starting playback.</strong> In selection mode, click anywhere on a poster to select or deselect it. Play, the menu and corner shortcuts stay hidden until you leave selection mode. Clicking a playlist no longer opens it while selecting.</li>
+      <li><strong>Playlist deletion.</strong> Once you confirm, playlists disappear from the list while Fuze saves the change to the journal in the background. No need to click again.</li>
+      <li><strong>Series details.</strong> The synopsis makes better use of the space beside the poster. The “+” button lines up with the Seasons heading, and the seasons move down when you expand the text.</li>
+      <li><strong>Other media.</strong> Adjusted the spacing around posters to keep the bottom of each card visible.</li>
     </ul>
   </main>
 </body>

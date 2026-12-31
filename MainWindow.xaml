@@ -3865,6 +3865,10 @@
                                 <Grid x:Name="LibraryDetailMainContent"
                                       Grid.Row="1"
                                       Margin="0,4,0,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="344" />
                                         <ColumnDefinition Width="*" />
@@ -3873,7 +3877,7 @@
                                     <StackPanel Grid.Column="0"
                                                 Width="318"
                                                 HorizontalAlignment="Left">
-                                        <Grid Width="318" Height="477">
+                                        <Grid x:Name="LibraryDetailPosterFrame" Width="318" Height="477">
                                             <Border Background="{DynamicResource SurfacePrimaryShade032}"
                                                     BorderThickness="0"
                                                     CornerRadius="0"
@@ -3898,6 +3902,7 @@
                                                 Margin="4,0,0,0"
                                                 TextElement.FontSize="{StaticResource LibraryDetailMetadataFontSize}"
                                                 VerticalAlignment="Top">
+                                        <StackPanel x:Name="LibraryDetailMetadataHeader">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -4218,14 +4223,34 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
+                                        </StackPanel>
                                         <TextBlock x:Name="LibraryDetailOverviewText"
                                                    Margin="0,10,12,0"
                                                    Foreground="{DynamicResource TextPrimaryShade023}"
                                                    LineHeight="22"
+                                                   LineStackingStrategy="BlockLineHeight"
                                                    TextWrapping="Wrap" />
-                                        <WrapPanel x:Name="LibraryDetailOverviewTogglePanel"
-                                                   Visibility="Collapsed" />
                                     </StackPanel>
+
+                                    <!-- Keep the season label and synopsis button together just
+                                         below the lower edge of the poster or the last text line. -->
+                                    <Grid Grid.Row="1"
+                                          Visibility="{Binding Visibility, ElementName=LibraryDetailSeasonsSection}">
+                                        <TextBlock x:Name="LibraryDetailSeasonsHeading"
+                                                   Text="{services:LocalizedKey MediaDetail.Seasons}"
+                                                   Foreground="{DynamicResource IconAccentBrush}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,4,0,0"
+                                                   LineHeight="16" LineStackingStrategy="BlockLineHeight"
+                                                   Padding="0,9,0,9" />
+                                    </Grid>
+                                    <Grid Grid.Row="1" Grid.Column="1" Margin="4,0,0,0">
+                                        <WrapPanel x:Name="LibraryDetailOverviewTogglePanel"
+                                                   VerticalAlignment="Center"
+                                                   Visibility="Collapsed" />
+                                    </Grid>
                                 </Grid>
                                 <Grid x:Name="LibrarySeriesEpisodesPage"
                                       Grid.Row="1"
@@ -4301,21 +4326,15 @@
 
                                 <StackPanel x:Name="LibraryDetailSeasonsSection"
                                             Grid.Row="2"
-                                            Margin="0,24,0,0"
                                             Visibility="Collapsed">
-                                    <TextBlock x:Name="LibraryDetailSeasonsHeading"
-                                               Text="{services:LocalizedKey MediaDetail.Seasons}"
-                                               Foreground="{DynamicResource IconAccentBrush}"
-                                               FontSize="12"
-                                               FontWeight="SemiBold" />
-                                      <ScrollViewer x:Name="LibraryDetailSeasonsScrollViewer"
-                                                           HorizontalScrollBarVisibility="Auto"
-                                                          VerticalScrollBarVisibility="Disabled"
-                                                          CanContentScroll="False"
-                                                          PanningMode="HorizontalOnly"
-                                                          PreviewMouseWheel="LibraryHorizontalScrollViewer_OnPreviewMouseWheel"
-                                                          Height="283.5"
-                                                          Margin="0,8,0,0">
+                                    <ScrollViewer x:Name="LibraryDetailSeasonsScrollViewer"
+                                                  HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Disabled"
+                                                  CanContentScroll="False"
+                                                  PanningMode="HorizontalOnly"
+                                                  PreviewMouseWheel="LibraryHorizontalScrollViewer_OnPreviewMouseWheel"
+                                                  Height="283.5"
+                                                  Margin="0,4,0,0">
                                          <ScrollViewer.Resources>
                                              <sys:Double x:Key="{x:Static SystemParameters.HorizontalScrollBarButtonWidthKey}">360</sys:Double>
                                              <Style TargetType="{x:Type ScrollBar}"
@@ -4501,13 +4520,13 @@
                                 </ComboBox>
                                 <ScrollViewer HorizontalScrollBarVisibility="Auto"
                                               VerticalScrollBarVisibility="Disabled"
-                                              PreviewMouseWheel="LibraryPersonKnownForScrollViewer_OnPreviewMouseWheel"
-                                              Height="305.5">
+                                              PreviewMouseWheel="LibraryPersonKnownForScrollViewer_OnPreviewMouseWheel">
                                     <ScrollViewer.Resources>
                                         <Style TargetType="ScrollBar"
                                                BasedOn="{StaticResource FuzeLargeHorizontalScrollBar}" />
                                     </ScrollViewer.Resources>
                                     <StackPanel x:Name="LibraryPersonKnownForPanel"
+                                                Margin="0,3,0,8"
                                                 Orientation="Horizontal" />
                                 </ScrollViewer>
                                 <StackPanel x:Name="LibraryPersonCreditsSection"

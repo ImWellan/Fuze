@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Nouveautés de Fuze V1.0.6</title>
+  <title>Nouveautés de Fuze V1.0.7</title>
   <style>
     body { max-width: 65ch; margin: 3rem auto; padding: 0 1.25rem; font: 1rem/1.6 system-ui, sans-serif; }
     li + li { margin-top: .7rem; }
@@ -13,27 +13,18 @@
 <body>
   <nav aria-label="Langue"><a href="../en/index.html" lang="en" hreflang="en">English</a></nav>
   <main>
-    <h1>Nouveautés de Fuze V1.0.6</h1>
-    <p>Plusieurs nouveautés sont encore en bêta. Je les rends disponibles dès maintenant pour que vous puissiez les essayer et me dire ce qui fonctionne bien ou ce qui pourrait être amélioré. Si vous rencontrez un problème, signalez-le sur <a href="https://github.com/ImWellan/Fuze/issues">GitHub</a> ou écrivez-moi à <a href="mailto:imwellan@hotmail.com">imwellan@hotmail.com</a>. Si possible, indiquez les étapes pour le reproduire. Merci pour vos retours !</p>
+    <h1>Nouveautés de Fuze V1.0.7</h1>
     <h2>Nouveautés</h2>
     <ul>
-      <li><strong>Connexion d’appareils repensée.</strong> Les appareils sont à gauche, leurs accès à droite, et le relais a son propre onglet. Un même code sert au jumelage sur le réseau local ou à distance. Tu peux renommer un appareil, changer ses permissions sans le jumeler à nouveau et consulter l’historique daté.</li>
-      <li><strong>Partage entre deux PC et mode Invité.</strong> Choisis les médiathèques à partager sans donner le contrôle de ton PC. Les invités disposent d’un suivi séparé, avec reprise après une lecture hors ligne sur Windows. Les téléchargements sont sur autorisation : le PC hôte envoie le fichier original et l’éventuelle conversion se fait sur le PC invité.</li>
-      <li><strong>Diffusion sur la télé.</strong> Le bouton Diffuser de Fuze regroupe Miracast et Google Cast. Sur Windows, Google Cast utilise Chrome et requiert l’activation du partage vidéo. Avec une version compatible de Fuze Remote, le Chromecast peut lire directement depuis le PC, en local ou via le relais, sans que le téléphone reste allumé. La qualité originale est privilégiée; en conversion, Fuze propose le 1080p ou le 720p selon la connexion.</li>
-      <li><strong>Recherche dans les paramètres.</strong> Dans les réglages généraux comme dans ceux du lecteur, la recherche trouve des correspondances partielles dans les titres, les libellés et les descriptions. Valide avec Entrée ou la loupe pour éviter de relancer la recherche à chaque touche.</li>
-      <li><strong>Collection incomplète.</strong> Le filtre repère les séries auxquelles il manque des épisodes réguliers déjà diffusés. Les spéciaux et les épisodes à venir ne comptent pas. Tu peux aussi exclure une série du filtre ou la réinclure depuis son menu, sans modifier la médiathèque.</li>
+      <li><strong>Récemment ajoutés par appareil.</strong> Les invités et les propriétaires voient par défaut les nouveautés des médiathèques partagées avec eux. Tu peux masquer cette section pour chaque appareil dans les paramètres de connexion.</li>
+      <li><strong>Durée de conservation des annulations.</strong> Fuze conserve les annulations pendant 7 jours par défaut. Choisis de 1 à 999 jours, ou 0 pour ne rien conserver. Réduire la durée supprime les annulations expirées et leurs sauvegardes associées, sans toucher aux sauvegardes manuelles ni planifiées.</li>
     </ul>
-    <h2>Améliorations</h2>
+    <h2>Améliorations et corrections</h2>
     <ul>
-      <li><strong>Débits et activité des appareils.</strong> Les limites sont regroupées dans Connexion d’appareils, avec des valeurs globales et des exceptions par appareil. La lecture locale et celle du propriétaire ont priorité sur les invités. Fuze mesure les débits et avertit avant de couper une lecture ou un téléchargement actif en fermant l’application.</li>
-      <li><strong>Skipper.</strong> Le réglage « Générique silencieux » remplace « Double saut de générique ». Il cherche au moins 15 secondes de silence continu dans les derniers 10 % de l’épisode et exige une confirmation sur deux autres épisodes de la saison. La durée peut varier, l’image n’a plus à correspondre et une plage interrompue par le retour du son n’est pas sautée. L’intro est analysée en priorité; le générique ordinaire reste traité séparément.</li>
-    </ul>
-    <h2>Corrections de bogues</h2>
-    <ul>
-      <li><strong>Saisons et épisodes locaux.</strong> Les épisodes que tu détiens restent visibles, même si TMDB utilise une autre numérotation ou regroupe les saisons différemment. Le filtre « Locaux / Manquants » ne s’affiche que si un épisode officiel manque réellement. Le bouton Lire affiche les numéros de saison et d’épisode adaptés.</li>
-      <li><strong>Adaptation et collection incomplète.</strong> Le filtre se recalcule après l’application ou l’annulation d’une adaptation. Si tous les épisodes réguliers déjà diffusés sont présents selon les correspondances approuvées, la série quitte le filtre sans quitter la médiathèque.</li>
-      <li><strong>Sauts audio.</strong> La détection peut remonter plus près du début d’une intro confirmée. Pour un générique ordinaire, elle ne saute que la plage confirmée et laisse une marge afin de réduire le risque de couper une scène bonus.</li>
-      <li><strong>Appareils jumelés.</strong> Correction d’un doublon possible dans la liste des appareils Android et du flash blanc en sélectionnant un appareil.</li>
+      <li><strong>Sélection sans lecture accidentelle.</strong> En mode sélection, clique n’importe où sur l’affiche pour sélectionner ou désélectionner un média. Le bouton Lecture, le menu et les raccourcis dans les coins disparaissent jusqu’à la sortie du mode. Un clic sur une playlist ne l’ouvre plus pendant la sélection.</li>
+      <li><strong>Suppression des playlists.</strong> Après confirmation, les playlists disparaissent de la liste sans attendre la fin de l’enregistrement dans le journal. Un seul clic suffit.</li>
+      <li><strong>Fiches de séries.</strong> Le synopsis utilise mieux la hauteur de l’affiche. Le bouton « + » s’aligne sur le titre Saisons et les saisons se décalent lorsque tu déplies le texte.</li>
+      <li><strong>Autres médias.</strong> L’espace autour des affiches a été ajusté pour que le bas des fiches reste visible.</li>
     </ul>
   </main>
 </body>

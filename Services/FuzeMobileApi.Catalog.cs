@@ -62,7 +62,8 @@ internal static partial class FuzeMobileApi
             if (MobileBearer(context) is not { } bearer) return Results.Unauthorized();
             var libraries = await OnMainWindow(context, main => main.GetMobileLibraries()).ConfigureAwait(false);
             if (libraries is null) return Results.StatusCode(503);
-            return Results.Ok(new { libraries = LocalAccounts.ReadMobileLibraries(bearer, libraries), searchByField = true });
+            var allowed = LocalAccounts.ReadMobileLibraries(bearer, libraries, out var showRecent);
+            return Results.Ok(new { libraries = allowed, searchByField = true, showRecent });
         })).WithMetadata(GuestAccess);
         api.MapGet("/libraries/{libraryId}/media", async (HttpContext context, string libraryId, int? offset) =>
         {
@@ -103,7 +104,7 @@ internal static partial class FuzeMobileApi
         // The guest feed reads its own rows, never the desktop snapshot.
         var source = account.IsOwner ? await OnMainWindow(context, main => main.CaptureMobileHome()).ConfigureAwait(false) : null;
         var guestLibraries = !account.IsOwner
-            ? await OnMainWindow(context, main => main.CaptureMobileSearchLibraries()).ConfigureAwait(false) : null;
+            ? await OnMainWindow(context, main => main.CaptureMobileSearchLibraries(includeRecent: true)).ConfigureAwait(false) : null;
         if (source is null && guestLibraries is null) return Results.StatusCode(503);
         if (!await CatalogSlots.WaitAsync(TimeSpan.FromSeconds(1), context.RequestAborted).ConfigureAwait(false))
             return Results.StatusCode(503);

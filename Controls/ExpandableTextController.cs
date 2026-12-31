@@ -13,7 +13,8 @@ namespace FusePlayer.Controls;
 /// </summary>
 internal sealed class ExpandableTextController : IDisposable
 {
-    private const double CollapsedHeight = 110;
+    private const double DefaultCollapsedHeight = 110;
+    private double _collapsedHeight = DefaultCollapsedHeight;
     private readonly TextBlock _text;
     private readonly Panel _togglePanel;
     private readonly TextDisclosureKind _kind;
@@ -30,8 +31,8 @@ internal sealed class ExpandableTextController : IDisposable
         _togglePanel = togglePanel;
         _kind = kind;
         _enabled = TextDisclosureService.IsEnabled(kind);
-        // Exactly the biography's former 6-DIP gap and centered 34-DIP hitbox.
-        _togglePanel.Margin = new Thickness(text.Margin.Left, 6, text.Margin.Right, 0);
+        _togglePanel.Margin = new Thickness(text.Margin.Left,
+            kind == TextDisclosureKind.MediaSynopsis ? 4 : 6, text.Margin.Right, 0);
         _togglePanel.HorizontalAlignment = HorizontalAlignment.Center;
         _button = new Button
         {
@@ -48,6 +49,23 @@ internal sealed class ExpandableTextController : IDisposable
         _text.SizeChanged += Text_OnSizeChanged;
         TextDisclosureService.Changed += Settings_OnChanged;
         LocalizationService.LanguageChanged += Language_OnChanged;
+        ApplyPresentation();
+        QueueOverflowCheck();
+    }
+
+    public void FitSynopsisToPoster(double? availableHeight)
+    {
+        if (_disposed || _kind != TextDisclosureKind.MediaSynopsis) return;
+        var height = DefaultCollapsedHeight;
+        if (availableHeight is double available && _text.LineHeight is > 0 and < double.PositiveInfinity)
+        {
+            var space = Math.Max(0, available - _text.Margin.Top - _text.Margin.Bottom);
+            // Show one more complete line at the poster's lower edge. The grid
+            // moves the season title and toggle together by just the overhang.
+            height = (Math.Floor(space / _text.LineHeight) + 1) * _text.LineHeight;
+        }
+        if (height == _collapsedHeight) return;
+        _collapsedHeight = height;
         ApplyPresentation();
         QueueOverflowCheck();
     }
@@ -156,7 +174,7 @@ internal sealed class ExpandableTextController : IDisposable
                 _text.InvalidateMeasure();
                 _measuring = false;
             }
-            _needsToggle = fullHeight > CollapsedHeight + 1;
+            _needsToggle = fullHeight > _collapsedHeight + 1;
             if (!_needsToggle) _expanded = false;
             ApplyPresentation();
         }));
@@ -165,7 +183,7 @@ internal sealed class ExpandableTextController : IDisposable
     private void ApplyPresentation()
     {
         var reduced = _enabled && !_expanded;
-        _text.MaxHeight = reduced ? CollapsedHeight : double.PositiveInfinity;
+        _text.MaxHeight = reduced ? _collapsedHeight : double.PositiveInfinity;
         _text.TextTrimming = reduced ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         _togglePanel.Visibility = _enabled && _needsToggle ? Visibility.Visible : Visibility.Collapsed;
         _button.Content = CreateToggleIcon(_expanded);

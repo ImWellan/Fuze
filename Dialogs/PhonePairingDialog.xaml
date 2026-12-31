@@ -239,6 +239,10 @@
                                                                      IsEnabled="{Binding IsChecked, ElementName=DeviceCustomTransfer}" TextChanged="DeviceRate_OnTextChanged" />
                                                         </WrapPanel>
                                                         <TextBlock x:Name="DeviceTransferHint" Style="{StaticResource DeviceHint}" Margin="0,4,0,0" />
+                                                        <Border Style="{StaticResource DeviceDivider}" />
+                                                        <CheckBox x:Name="DeviceRecent" Content="{s:LocalizedKey Settings.Devices.View.Recent}"
+                                                                  Style="{StaticResource FuseSettingsToggle}" Checked="DeviceEdit_OnChanged" Unchecked="DeviceEdit_OnChanged" />
+                                                        <TextBlock Text="{s:LocalizedKey Settings.Devices.View.RecentHint}" Style="{StaticResource DeviceHint}" Margin="0,4,0,0" />
                                                         <StackPanel x:Name="DeviceGuestOptions">
                                                             <Border Style="{StaticResource DeviceDivider}" />
                                                             <CheckBox x:Name="DeviceTracking" Content="{s:LocalizedKey Settings.Devices.View.Tracking}"

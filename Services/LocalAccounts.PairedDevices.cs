@@ -13,7 +13,17 @@ internal static partial class LocalAccounts
         long DownloadRevision, long Revision, string? OwnerScope = null, string? PrivateGuestScope = null);
 
     internal sealed record PairedDeviceAccess(bool Guest, bool CanRestoreOwner, bool Tracking, bool Downloads,
-        string[] Libraries, string[] HostLibraries, int? TransferMbps);
+        string[] Libraries, string[] HostLibraries, int? TransferMbps, bool ShowRecent);
+
+    // A display preference is not a library grant. Changing it must not invalidate
+    // playback tickets, change progress tracking or freeze default owner grants.
+    private const string RecentShelfPrefix = "mobile_device_recent:";
+    private static bool ShowsRecent(SqliteConnection connection, SqliteTransaction transaction, string sessionId)
+    {
+        using var query = Sql(connection, transaction, "SELECT value FROM catalog_state WHERE key=$key;",
+            ("$key", RecentShelfPrefix + sessionId));
+        return query.ExecuteScalar() is not "0";
+    }
 
     private sealed record ActiveDevice(string Account, bool Owner, bool WindowsGuest, DevicePolicy? Policy,
         bool Tracking, long TrackingRevision, bool Downloads, long DownloadRevision, string TransferKey, int? TransferMbps);
@@ -85,7 +95,7 @@ internal static partial class LocalAccounts
         var effective = ReadMobileGrants(connection, transaction, device.Account, device.Policy);
         return new(!device.Owner, CanRestoreDeviceOwner(device, owner), device.Tracking, device.Downloads,
             visibleLibraries.Where(effective.Contains).ToArray(), visibleLibraries.Where(global.Contains).ToArray(),
-            device.TransferMbps);
+            device.TransferMbps, ShowsRecent(connection, transaction, sessionId));
     }
 
     internal const int PairedDeviceNameMaxLength = 80;
@@ -112,13 +122,15 @@ internal static partial class LocalAccounts
     }
 
     internal static bool SavePairedDeviceAccess(string owner, string sessionId, bool guest, bool tracking, bool downloads,
-        string[] libraries, int? transferMbps, bool savePermissions)
+        string[] libraries, int? transferMbps, bool savePermissions, bool? showRecent)
     {
         if (transferMbps is { } rate && !DeviceTransferLimits.ValidRate(rate)) return false;
         using var connection = FuzeCatalogDatabase.OpenConnection(isolatedCache: true);
         using var transaction = connection.BeginTransaction(deferred: false);
         if (!CanEditDevices(connection, transaction, owner) || FindActiveDevice(connection, transaction, sessionId) is not { } device ||
             (savePermissions && !guest && !CanRestoreDeviceOwner(device, owner))) return false;
+        if (showRecent is bool visible)
+            FuzeCatalogDatabase.WriteState(connection, transaction, RecentShelfPrefix + sessionId, visible ? "1" : "0");
         if (transferMbps != device.TransferMbps)
         {
             var key = DeviceTransferRatePrefix + device.TransferKey;

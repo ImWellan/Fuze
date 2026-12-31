@@ -21,8 +21,11 @@ internal sealed class FuzeGuestWindowsClient : IDisposable
     internal sealed record Profile(bool IsOwner, bool WindowsGuest, bool CanDownload, bool CanEditProgress,
         string? GuestProfileId, long TrackingRevision);
     internal sealed record Library(string Id, string Name);
-    internal sealed record LibraryList(Library[] Libraries);
-    internal sealed record Media(string? Id, string Title, string Year, bool Watched, long PositionMilliseconds)
+    internal sealed record LibraryList(Library[] Libraries, bool ShowRecent = false);
+    private sealed record Home(HomeSection[] Sections);
+    private sealed record HomeSection(string Id, Media[] Items);
+    internal sealed record Media(string? Id, string Title, string Year, bool Watched, long PositionMilliseconds,
+        string? LibraryId = null)
     {
         internal Guid? MediaId => Guid.TryParseExact(Id, "N", out var id) || Guid.TryParseExact(Id, "D", out id) ? id : null;
         public string Label => (string.IsNullOrEmpty(Year) ? Title : $"{Title} ({Year})") +
@@ -267,6 +270,12 @@ internal sealed class FuzeGuestWindowsClient : IDisposable
     }
 
     internal Task<LibraryList> ReadLibrariesAsync(CancellationToken cancellation) => ReadAsync<LibraryList>("libraries", cancellation);
+    internal async Task<Page> ReadRecentAsync(CancellationToken cancellation)
+    {
+        var home = await ReadAsync<Home>("home", cancellation).ConfigureAwait(false);
+        var recent = home.Sections.FirstOrDefault(x => x.Id == "Recent");
+        return new(recent?.Items.Where(x => x.MediaId.HasValue && !string.IsNullOrWhiteSpace(x.LibraryId)).ToArray() ?? [], null);
+    }
     internal Task<Page> ReadPageAsync(string library, int offset, CancellationToken cancellation) =>
         ReadAsync<Page>($"libraries/{Uri.EscapeDataString(library)}/media?offset={offset.ToString(CultureInfo.InvariantCulture)}", cancellation);
 

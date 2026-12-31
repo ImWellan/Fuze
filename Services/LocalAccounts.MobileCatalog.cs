@@ -48,12 +48,13 @@ internal static partial class LocalAccounts
             canPlay, canEditProgress, !device.IsOwner, canDownload);
     }
 
-    internal static MobileLibrary[] ReadMobileLibraries(string bearer, MobileLibrary[] configured)
+    internal static MobileLibrary[] ReadMobileLibraries(string bearer, MobileLibrary[] configured, out bool showRecent)
     {
         using var connection = FuzeCatalogDatabase.OpenConnection(isolatedCache: true);
         using var transaction = connection.BeginTransaction(deferred: true);
         var device = AuthenticateDevice(connection, transaction, bearer, AccountPermission.Browse) ?? throw new UnauthorizedAccessException();
         var grants = ReadMobileGrants(connection, transaction, device);
+        showRecent = ShowsRecent(connection, transaction, device.SessionId);
         return configured.Where(library => grants.Contains(library.Id)).ToArray();
     }
 

@@ -170,8 +170,11 @@ public partial class GuestWindowsDialog : Window
         _suppressSelection = true;
         try
         {
-            Libraries.ItemsSource = list.Libraries;
-            Libraries.SelectedItem = list.Libraries.FirstOrDefault(x => x.Id == previous) ?? list.Libraries.FirstOrDefault();
+            var choices = list.Libraries.ToList();
+            if (list.ShowRecent && choices.Count > 0)
+                choices.Insert(0, new("", LocalizationService.GetKey("Settings.Devices.View.Recent")));
+            Libraries.ItemsSource = choices;
+            Libraries.SelectedItem = choices.FirstOrDefault(x => x.Id == previous) ?? choices.FirstOrDefault();
         }
         finally { _suppressSelection = false; }
         await LoadPageAsync(false, cancellation);
@@ -202,16 +205,27 @@ public partial class GuestWindowsDialog : Window
             Status.Text = L("NoLibraries");
             return;
         }
-        var page = await client.ReadPageAsync(library.Id, offset, cancellation);
+        var page = library.Id.Length == 0
+            ? await client.ReadRecentAsync(cancellation)
+            : await client.ReadPageAsync(library.Id, offset, cancellation);
         cancellation.ThrowIfCancellationRequested();
         foreach (var media in page.Items) _media.Add(media);
         _nextOffset = page.NextOffset is int next && next > offset ? next : null;
-        Status.Text = _media.Count == 0 ? L("NoMedia") : _profile?.CanEditProgress == true ? L("TrackingOn") : L("TrackingOff");
+        Status.Text = _media.Count == 0 ? L(library.Id.Length == 0 ? "NoRecent" : "NoMedia")
+            : _profile?.CanEditProgress == true ? L("TrackingOn") : L("TrackingOff");
+    }
+
+    private FuzeGuestWindowsClient.Library? SelectedSourceLibrary()
+    {
+        if (Libraries.SelectedItem is not FuzeGuestWindowsClient.Library selected) return null;
+        if (selected.Id.Length != 0) return selected;
+        if (MediaList.SelectedItem is not FuzeGuestWindowsClient.Media { LibraryId: { Length: > 0 } id }) return null;
+        return Libraries.Items.OfType<FuzeGuestWindowsClient.Library>().FirstOrDefault(x => x.Id == id);
     }
 
     private async void Play_OnClick(object sender, RoutedEventArgs e)
     {
-        if (_client is not { } client || Libraries.SelectedItem is not FuzeGuestWindowsClient.Library library ||
+        if (_client is not { } client || SelectedSourceLibrary() is not { } library ||
             MediaList.SelectedItem is not FuzeGuestWindowsClient.Media { MediaId: Guid id }) return;
         if (OfflineMedia.Items.OfType<FuzeGuestOfflineStore.Download>().FirstOrDefault(x =>
                 x.Library == library.Id && x.Media == id) is { } downloaded && await PlayOfflineAsync(downloaded))
@@ -232,7 +246,7 @@ public partial class GuestWindowsDialog : Window
     private async void Download_OnClick(object sender, RoutedEventArgs e)
     {
         if (_profile?.CanDownload != true || _client is not { } client ||
-            Libraries.SelectedItem is not FuzeGuestWindowsClient.Library library ||
+            SelectedSourceLibrary() is not { } library ||
             MediaList.SelectedItem is not FuzeGuestWindowsClient.Media { MediaId: Guid id }) return;
         var quality = Quality.SelectedIndex == 1 ? 1080 : Quality.SelectedIndex == 2 ? 720 : 0;
         await RunAsync(async token =>

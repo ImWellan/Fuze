@@ -251,7 +251,8 @@ public partial class LibrarySettingsDialog : Window
 
     private void Save_OnClick(object sender, RoutedEventArgs e)
     {
-        if (ValidateThemeEditor() && ValidateDisplayRefreshSettings() && ValidateCardQuickActionEditor()) DialogResult = true;
+        if (ValidateThemeEditor() && ValidateDisplayRefreshSettings() && ValidateCardQuickActionEditor() &&
+            SaveUndoRetention()) DialogResult = true;
     }
 
     internal void CompleteForSetup(bool save)
@@ -646,10 +647,41 @@ public partial class LibrarySettingsDialog : Window
             "weekly");
         BackupRetentionTextBox.Text = _backupPreferences.RetentionCount.ToString(
             CultureInfo.InvariantCulture);
+        UndoRetentionDaysTextBox.Text = _backupPreferences.UndoRetentionDays.ToString(CultureInfo.InvariantCulture);
+        _ = new FuzeNumericStepButtons(UndoRetentionDaysTextBox, 0, 999, 1,
+            () => _backupPreferences.UndoRetentionDays);
         BackupRestoreScopeComboBox.SelectedIndex = 0;
         _backupSettingsInitialized = true;
         RefreshBackupDirectory();
         RefreshBackupSnapshots();
+    }
+
+    private bool SaveUndoRetention()
+    {
+        if (!_backupSettingsInitialized) return true;
+        var previous = _backupPreferences.UndoRetentionDays;
+        if (!int.TryParse(UndoRetentionDaysTextBox.Text, NumberStyles.None,
+                CultureInfo.InvariantCulture, out var days) || days is < 0 or > 999)
+        {
+            FuzeMessageBox.Show(this, LocalizationService.GetKey("Settings.Backup.UndoDays.Invalid"),
+                LocalizationService.GetKey("Settings.Backup.UndoDays"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        if (days == previous) return true;
+        try
+        {
+            _backupPreferences.UndoRetentionDays = days;
+            FuzeBackupService.SavePreferences(_backupPreferences);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            _backupPreferences.UndoRetentionDays = previous;
+            FuzeMessageBox.Show(this, error.Message, LocalizationService.GetKey("Settings.Backup.UndoDays"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        FuzeBackupService.RequestUndoCleanup();
+        return true;
     }
 
     private void BackupPreferences_OnChanged(object sender, RoutedEventArgs e)
