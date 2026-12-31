@@ -136,4 +136,8 @@
           Outputs="Assets\Fuse.ico;Assets\FuseLogo.png;Assets\FuseTransparentLogo.png;Assets\Branding\FuseLetter.png;Assets\Branding\FuseArrowMask.png;Assets\Branding\FuseArrowLight.png">
     <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)\BuildTools\FuseBranding\FuseBranding.csproj&quot; --configuration Release -- &quot;$(MSBuildProjectDirectory)\Assets\Branding\Source\FuseOriginal.png&quot; &quot;$(MSBuildProjectDirectory)\Assets&quot; &quot;$(MSBuildProjectDirectory)\Themes\ThemeResources.xaml&quot;" />
   </Target>
+  <Target Name="RestoreFuzeWindowsNative" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(IsTemporaryTargetAssembly)' != 'true'">
+    <Exec Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File &quot;$(MSBuildProjectDirectory)\tools\RestoreFuzeWindowsNative.ps1&quot;" />
+  </Target>
 </Project>

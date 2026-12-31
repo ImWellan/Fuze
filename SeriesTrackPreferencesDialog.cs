@@ -21,8 +21,8 @@ internal sealed class SeriesTrackPreferencesDialog : Window
     private readonly Func<bool, SeriesTrackPreference, bool> _save;
     private SeriesTrackPreference _series;
     private SeriesTrackPreference _episode;
-    private static readonly ResourceManager Resources = new("FusePlayer.Resources.Strings", typeof(SeriesTrackPreferencesDialog).Assembly);
-    internal static string Text(string key) => Resources.GetString("SeriesTracks." + key, LocalizationService.CurrentCulture) ?? key;
+    private static readonly ResourceManager Strings = new("FusePlayer.Resources.Strings", typeof(SeriesTrackPreferencesDialog).Assembly);
+    internal static string Text(string key) => Strings.GetString("SeriesTracks." + key, LocalizationService.CurrentCulture) ?? key;
 
     internal SeriesTrackPreferencesDialog(string seriesName, MpvMediaTrack[] tracks, SeriesTrackPreference series,
         SeriesTrackPreference episode, Func<bool, SeriesTrackPreference, bool> save)

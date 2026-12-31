@@ -102,7 +102,7 @@ function New-FuzeWindowsBuildSnapshot([string]$ProjectRoot, [string]$SnapshotRoo
             'installer/SetupHelp/english/getting-started.txt', 'installer/SetupHelp/english/pin-taskbar.txt',
             'installer/SetupHelp/french/getting-started.txt', 'installer/SetupHelp/french/pin-taskbar.txt',
             'installer/SetupHelp/ReleaseNotes/en/index.html', 'installer/SetupHelp/ReleaseNotes/fr/index.html',
-            'tools/FuzeWindowsSourcePreparation.ps1', 'tools/FuzeWindowsReleaseSigning.ps1',
+            'tools/FuzeWindowsSourcePreparation.ps1', 'tools/FuzeWindowsReleaseSigning.ps1', 'tools/RestoreFuzeWindowsNative.ps1',
             'tools/ManageFuzeRelayStartup.ps1', 'tools/RegisterFuzeStartMenu.ps1',
             'docs/WindowsIntegratedUpdates.md', 'docs/FuzeWindowsReleaseCompliance.md')) {
         $inputs.Add($file)
@@ -176,9 +176,11 @@ sources in this ZIP. See docs/WindowsIntegratedUpdates.md for the compiler.
 Native build record: BUILD-INFO.txt and Native Build Logs (shared native build;
 the old application executable and version in that record refer to Fuze Lite).
 See THIRD-PARTY-SOURCE-MANIFEST.md for exact native revisions and binary hashes.
-Rebuild libmpv, the FFmpeg CLI and the Vulkan loader using the native recipe,
-sources and patches. Place the verified binaries under Native/ as libmpv-2.dll,
-ffmpeg.exe and vulkan-1.dll before compiling the Windows application.
+The build runs tools/RestoreFuzeWindowsNative.ps1 to verify the three binaries
+in Native/ and restore missing files from the pinned release without installing it.
+For offline native builds, set FUZE_WINDOWS_OFFLINE=1 and supply the verified
+libmpv-2.dll, ffmpeg.exe and vulkan-1.dll in Native/ first. The native recipe,
+sources and patches are included for rebuilding the components.
 
 Local rebuild:
 powershell -NoProfile -File tools/BuildFuzeWindowsSetup.ps1 -Version $Version

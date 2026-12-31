@@ -16,9 +16,9 @@ namespace FusePlayer;
 internal sealed class OnlineSubtitleDialog : Window
 {
     private sealed record SubtitleRow(OnlineSubtitle Subtitle, string Label);
-    private static readonly ResourceManager Resources = new("FusePlayer.Resources.Strings", typeof(OnlineSubtitleDialog).Assembly);
+    private static readonly ResourceManager Strings = new("FusePlayer.Resources.Strings", typeof(OnlineSubtitleDialog).Assembly);
     internal static string Text(string key) =>
-        Resources.GetString("OnlineSubtitles." + key, LocalizationService.CurrentCulture) ?? key;
+        Strings.GetString("OnlineSubtitles." + key, LocalizationService.CurrentCulture) ?? key;
 
     private readonly TextBox _query = new() { MaxLength = 160, MinWidth = 160, Padding = new Thickness(7) };
     private readonly ComboBox _language = new() { MinWidth = 120, VerticalContentAlignment = VerticalAlignment.Center };
@@ -121,8 +121,6 @@ internal sealed class OnlineSubtitleDialog : Window
         _results.SetResourceReference(ForegroundProperty, "InkBrush");
         _results.SetResourceReference(BorderBrushProperty, "BorderBrush");
         _results.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
-        _results.SelectionChanged += (_, _) => RefreshActions();
-        _results.MouseDoubleClick += async (_, _) => { if (_try.IsEnabled) await TrySelectedAsync(); };
         Grid.SetRow(_results, 2); grid.Children.Add(_results);
 
         var footer = new StackPanel { Margin = new Thickness(14, 7, 14, 12) };
@@ -137,6 +135,8 @@ internal sealed class OnlineSubtitleDialog : Window
             if (saved is null) Status("SaveFailed");
             else _status.Text = string.Format(LocalizationService.CurrentCulture, Text("Saved"), saved);
         });
+        _results.SelectionChanged += (_, _) => RefreshActions();
+        _results.MouseDoubleClick += async (_, _) => { if (_try.IsEnabled) await TrySelectedAsync(); };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         actions.Children.Add(_restore); actions.Children.Add(_save); actions.Children.Add(_try);
         footer.Children.Add(actions);

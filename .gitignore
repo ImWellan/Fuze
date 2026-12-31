@@ -1,0 +1,8 @@
+bin/
+obj/
+/artifacts/
+/Native/libmpv-2.dll
+/Native/ffmpeg.exe
+/Native/vulkan-1.dll
+/Native/.restore-*/
+/*_wpftmp.csproj

@@ -270,6 +270,7 @@ try {
             Assert-FuzeSourceArchive $publishedSource $true
             # The archive only holds source. Use the verified native binaries
             # from the work tree when compiling the exact Windows snapshot.
+            & (Join-Path $PSScriptRoot 'RestoreFuzeWindowsNative.ps1')
             $snapshotNative = Join-Path $buildRoot 'Native'
             [void][IO.Directory]::CreateDirectory($snapshotNative)
             foreach ($file in @('libmpv-2.dll','ffmpeg.exe','vulkan-1.dll')) {
