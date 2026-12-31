@@ -1,0 +1,7 @@
+Bien démarrer avec Fuze
+
+1. Ouvre Fuze depuis le menu Démarrer. Tu peux ouvrir directement un fichier ou ajouter tes dossiers à tes médiathèques.
+2. Pour les films et séries, tu peux configurer TMDB dans les réglages de Fuze pour récupérer les affiches et les fiches. La lecture locale fonctionne sans TMDB.
+3. Pour commander le lecteur avec ton téléphone, ouvre Paramètres > Connexion téléphone dans Fuze sur le PC et suis les instructions de jumelage dans Fuze Remote.
+
+Fuze ne change pas ton lecteur par défaut. Pour le choisir, ouvre Paramètres Windows > Applications > Applications par défaut.

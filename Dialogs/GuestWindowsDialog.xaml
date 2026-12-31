@@ -1,0 +1,84 @@
+<Window x:Class="FusePlayer.Dialogs.GuestWindowsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:FusePlayer.Services"
+        s:SecondaryWindowService.Managed="True"
+        Title="{s:LocalizedKey Settings.GuestWindows.Heading}" Width="720" SizeToContent="Height" MaxHeight="780"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Loaded="OnLoaded">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <DockPanel>
+            <Border Height="44" DockPanel.Dock="Top" Style="{StaticResource SecondaryDialogHeader}" MouseLeftButtonDown="DragHeader">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Width="44" Height="42" Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" AutomationProperties.Name="{s:LocalizedKey Settings.GuestWindows.Close}" Click="Close_OnClick" />
+                    <TextBlock Text="{s:LocalizedKey Settings.GuestWindows.Heading}" Style="{StaticResource SecondaryDialogTitle}" Margin="18,0,8,0" />
+                </DockPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="18,14,18,16">
+                    <StackPanel x:Name="JoinPanel">
+                        <TextBlock Text="{s:LocalizedKey Settings.GuestWindows.JoinHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                        <TextBox x:Name="Invitation" MaxLength="4096" Margin="0,8,0,6" Style="{StaticResource SecondaryDialogTextBox}"
+                                 IsUndoEnabled="False" KeyDown="Invitation_OnKeyDown"
+                                 AutomationProperties.Name="{s:LocalizedKey Settings.GuestWindows.Invite}" />
+                        <Button x:Name="JoinButton" Content="{s:LocalizedKey Settings.GuestWindows.Join}"
+                                HorizontalAlignment="Left" Style="{StaticResource FuseSettingsButton}" Click="Join_OnClick" />
+                    </StackPanel>
+                    <Expander x:Name="OfflinePanel" Header="{s:LocalizedKey Settings.GuestWindows.OfflineDownloads}"
+                              Style="{StaticResource FuseExpander}" Visibility="Collapsed" Margin="0,0,0,12">
+                        <StackPanel Margin="0,6,0,4">
+                            <TextBlock Text="{s:LocalizedKey Settings.GuestWindows.OfflineHint}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                            <ListBox x:Name="OfflineMedia" MaxHeight="170" DisplayMemberPath="Label" Margin="0,6,0,6"
+                                     Background="{DynamicResource BackgroundSecondaryShade019}" Foreground="{DynamicResource TextPrimaryShade001}"
+                                     AutomationProperties.Name="{s:LocalizedKey Settings.GuestWindows.OfflineDownloads}"
+                                     SelectionChanged="OfflineMedia_OnSelectionChanged" />
+                            <WrapPanel>
+                                <Button x:Name="OfflinePlayButton" Content="{s:LocalizedKey Settings.GuestWindows.OfflinePlay}"
+                                        Style="{StaticResource FuseSettingsButton}" Margin="0,0,8,4" Click="OfflinePlay_OnClick" />
+                                <Button x:Name="SyncLocalResumeButton" Content="{s:LocalizedKey Settings.GuestWindows.OfflineSyncMyResume}"
+                                        Style="{StaticResource FuseSettingsButton}" Margin="0,0,8,4" Visibility="Collapsed"
+                                        Click="SyncLocalResume_OnClick" />
+                            </WrapPanel>
+                            <TextBlock x:Name="OfflineStatus" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Expander>
+                    <StackPanel x:Name="CatalogPanel" Visibility="Collapsed">
+                        <TextBlock x:Name="HostText" Foreground="{DynamicResource TextSecondary}" />
+                        <WrapPanel Margin="0,6,0,4">
+                            <Button Content="{s:LocalizedKey Settings.GuestWindows.Refresh}" Style="{StaticResource FuseSettingsButton}" Margin="0,0,6,4" Click="Refresh_OnClick" />
+                            <Button Content="{s:LocalizedKey Settings.GuestWindows.Disconnect}" Style="{StaticResource FuseSettingsButton}" Margin="0,0,6,4" Click="Disconnect_OnClick" />
+                        </WrapPanel>
+                        <ComboBox x:Name="Libraries" DisplayMemberPath="Name" Style="{StaticResource SecondaryDialogComboBox}"
+                                  AutomationProperties.Name="{s:LocalizedKey Settings.GuestWindows.Libraries}"
+                                  SelectionChanged="Libraries_OnSelectionChanged" />
+                        <ListBox x:Name="MediaList" Height="210" DisplayMemberPath="Label" Margin="0,6,0,6"
+                                 Background="{DynamicResource BackgroundSecondaryShade019}" Foreground="{DynamicResource TextPrimaryShade001}"
+                                 AutomationProperties.Name="{s:LocalizedKey Settings.GuestWindows.Media}"
+                                 SelectionChanged="Media_OnSelectionChanged" />
+                        <WrapPanel>
+                            <Button x:Name="PlayButton" Style="{StaticResource FuseSettingsButton}" Margin="0,0,6,6"
+                                    Content="{s:LocalizedKey Settings.GuestWindows.Play}" Click="Play_OnClick" />
+                            <Button x:Name="DownloadButton" Style="{StaticResource FuseSettingsButton}" Margin="0,0,6,6"
+                                    Content="{s:LocalizedKey Settings.GuestWindows.Download}" Click="Download_OnClick" Visibility="Collapsed" />
+                            <ComboBox x:Name="Quality" Style="{StaticResource SecondaryDialogComboBox}" SelectedIndex="0" Margin="0,0,6,6"
+                                      AutomationProperties.Name="{s:LocalizedKey Settings.GuestWindows.Quality}" Visibility="Collapsed">
+                                <ComboBoxItem Content="{s:LocalizedKey Settings.GuestWindows.Original}" />
+                                <ComboBoxItem Content="{s:LocalizedKey Settings.GuestWindows.Copy1080}" />
+                                <ComboBoxItem Content="{s:LocalizedKey Settings.GuestWindows.Copy720}" />
+                            </ComboBox>
+                            <Button x:Name="MoreButton" Style="{StaticResource FuseSettingsButton}" Margin="0,0,6,6"
+                                    Content="{s:LocalizedKey Settings.GuestWindows.More}" Click="More_OnClick" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="Status" Margin="0,6,0,0" Foreground="{DynamicResource TextSecondary}"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar x:Name="TransferProgress" Minimum="0" Maximum="100" Height="5" Margin="0,6,0,0" Visibility="Collapsed" />
+                    <Button x:Name="CancelTransfer" HorizontalAlignment="Left" Style="{StaticResource FuseSettingsButton}"
+                            Content="{s:LocalizedKey Settings.GuestWindows.Cancel}" Click="Cancel_OnClick" Margin="0,6,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

@@ -1,0 +1,8 @@
+Épingler Fuze à la barre des tâches
+
+1. Ouvre le menu Démarrer et tape Fuze.
+2. Fais un clic droit sur l’application Fuze, puis choisis Épingler à la barre des tâches. L’option peut se trouver dans Plus.
+
+Si Fuze est déjà ouvert, tu peux aussi faire un clic droit sur son icône dans la barre des tâches et choisir Épingler à la barre des tâches. Pour l’ajouter à la section épinglée du menu Démarrer, choisis plutôt Épingler à l’écran de démarrage.
+
+Aucun raccourci n’est épinglé automatiquement.

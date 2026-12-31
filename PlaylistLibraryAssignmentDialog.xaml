@@ -1,0 +1,94 @@
+<Window x:Class="FusePlayer.PlaylistLibraryAssignmentDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{secondary:LocalizedKey Library.Playlists.Assign}"
+        Width="570"
+        MinWidth="520"
+        SizeToContent="Height"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="18,0,8,0"
+                               Text="ASSOCIER LA PLAYLIST"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1"
+                            Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;"
+                            ToolTip="Fermer"
+                            Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="24,19,24,18">
+                <TextBlock Text="À quelle médiathèque voulez-vous ajouter cette playlist ?"
+                           Foreground="{DynamicResource TextPrimaryShade004}" FontSize="13"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="PlaylistNameText"
+                           Margin="0,6,0,16"
+                           Foreground="{DynamicResource IconAccentBrush}" FontSize="15"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="Médiathèque de destination"
+                           Foreground="{DynamicResource TextSecondaryShade041}" FontSize="11.5" />
+                <ComboBox x:Name="LibraryComboBox"
+                          Height="38" Margin="0,7,0,0" Padding="10,0"
+                          Style="{StaticResource SecondaryDialogComboBox}"
+                          VerticalContentAlignment="Center" />
+            </StackPanel>
+
+            <Border Grid.Row="2"
+                    BorderBrush="{DynamicResource BorderDefaultShade014}" BorderThickness="0,1,0,0"
+                    Background="{DynamicResource BackgroundSecondaryShade004}" CornerRadius="{DynamicResource CornerShape011}">
+                <Grid Margin="20,12,20,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="AssignAllButton"
+                            MinWidth="260" Height="36"
+                            HorizontalAlignment="Left"
+                            Content="Ajouter toutes les playlists restantes à cette médiathèque"
+                            Style="{StaticResource TextButton}"
+                            Click="AssignAll_OnClick" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="Annuler" Height="36"
+                                Margin="0,0,8,0"
+                                Style="{StaticResource TextButton}"
+                                Click="Cancel_OnClick" />
+                        <Button Content="Ajouter" Height="36"
+                                Style="{StaticResource TextButton}"
+                                Background="{DynamicResource AccentPrimaryShade003}"
+                                BorderBrush="{DynamicResource AccentPrimaryShade003}"
+                                Foreground="{DynamicResource TextOnAccentShade001}"
+                                FontWeight="SemiBold"
+                                IsDefault="True"
+                                Click="AssignOne_OnClick" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,59 @@
+<UserControl x:Class="FusePlayer.Controls.SettingsSearchStrip" x:Name="SearchRoot"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="30" Focusable="False" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Border Background="{Binding Background, ElementName=SearchRoot}" BorderThickness="1" CornerRadius="6">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="BorderBrush" Value="{Binding BorderBrush, ElementName=SearchRoot}" />
+                <Style.Triggers>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderBrush" Value="{Binding Accent, ElementName=SearchRoot}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
+            <TextBox x:Name="QueryBox" Background="Transparent" BorderThickness="0" FontSize="12" Padding="7,0,2,0"
+                     VerticalContentAlignment="Center" MaxLength="160" SpellCheck.IsEnabled="False"
+                     Foreground="{Binding Foreground, ElementName=SearchRoot}"
+                     CaretBrush="{Binding Foreground, ElementName=SearchRoot}"
+                     AutomationProperties.Name="{Binding Placeholder, ElementName=SearchRoot}" />
+            <TextBlock Text="{Binding Placeholder, ElementName=SearchRoot}" Foreground="{Binding Foreground, ElementName=SearchRoot}"
+                       FontSize="12" Opacity="0.65" Margin="8,0,2,0" VerticalAlignment="Center"
+                       IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=QueryBox}" Value="">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button x:Name="SearchButton" Grid.Column="1" Margin="2" Background="Transparent"
+                    Foreground="{Binding Accent, ElementName=SearchRoot}" BorderThickness="0" Padding="0"
+                    ToolTip="{Binding SubmitLabel, ElementName=SearchRoot}"
+                    AutomationProperties.Name="{Binding SubmitLabel, ElementName=SearchRoot}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Feedback" CornerRadius="4" Background="{TemplateBinding Foreground}" Opacity="0" />
+                            <Path Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="M 10,10 L 14,14 M 11,6 A 5,5 0 1 1 1,6 A 5,5 0 1 1 11,6" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Feedback" Property="Opacity" Value="0.14" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Feedback" Property="Opacity" Value="0.16" /></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Feedback" Property="Opacity" Value="0.24" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

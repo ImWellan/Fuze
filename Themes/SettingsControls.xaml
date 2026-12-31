@@ -1,0 +1,306 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:FusePlayer.Controls"
+                    xmlns:services="clr-namespace:FusePlayer.Services">
+    <!-- Tools settings hierarchy: category, accent panel heading, neutral setting, description. -->
+    <Style x:Key="FuseSettingCategoryTitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade001}" />
+        <Setter Property="FontSize" Value="21" /><Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="FuseSettingCategoryDescription" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade021}" />
+        <Setter Property="FontSize" Value="12.5" /><Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,17" />
+    </Style>
+    <Style x:Key="FuseSettingTitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade004}" />
+        <Setter Property="FontSize" Value="12.5" /><Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="FuseSettingDescription" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade022}" />
+        <Setter Property="FontSize" Value="10.5" /><Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="FuseSettingsDurationUnit" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,0,11,0" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade010}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="FuseSettingGroupTitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+        <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource TextDisabled}" /></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="FuseSettingGroupDescription" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade001}" />
+        <Setter Property="FontSize" Value="11.5" /><Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,12" />
+    <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource TextDisabled}" /></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="FuseSettingSection" TargetType="Border">
+        <Setter Property="Padding" Value="18,14" /><Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="Background" Value="{DynamicResource BackgroundPrimaryShade004}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade014}" /><Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource CornerShape008}" />
+    </Style>
+    <Style x:Key="FuseSettingGroup" TargetType="controls:SettingGroup">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="controls:SettingGroup">
+            <Border Style="{StaticResource FuseSettingSection}">
+                <StackPanel>
+                    <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource FuseSettingGroupTitle}" />
+                    <TextBlock Text="{TemplateBinding Description}" Style="{StaticResource FuseSettingGroupDescription}" />
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                </StackPanel>
+            </Border>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="FuseSettingItem" TargetType="controls:SettingItem">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="controls:SettingItem">
+            <Grid MinHeight="60">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="230" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <StackPanel x:Name="SettingLabel" Margin="0,8,14,8" VerticalAlignment="Center">
+                    <TextBlock x:Name="SettingTitle" Text="{TemplateBinding Title}" Style="{StaticResource FuseSettingTitle}" />
+                    <TextBlock x:Name="Explanation" Text="{TemplateBinding Description}" Style="{StaticResource FuseSettingDescription}" />
+                </StackPanel>
+                <ContentPresenter x:Name="SettingControl" Grid.Column="1" Margin="0,8"
+                                  VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+            </Grid>
+            <ControlTemplate.Triggers>
+                <!-- Lists and multi-control editors keep the Tools full-width group layout. -->
+                <Trigger Property="IsStacked" Value="True">
+                    <Setter TargetName="SettingLabel" Property="Grid.ColumnSpan" Value="2" />
+                    <Setter TargetName="SettingLabel" Property="Margin" Value="0,8,0,0" />
+                    <Setter TargetName="SettingControl" Property="Grid.Row" Value="1" />
+                    <Setter TargetName="SettingControl" Property="Grid.Column" Value="0" />
+                    <Setter TargetName="SettingControl" Property="Grid.ColumnSpan" Value="2" />
+                    <Setter TargetName="SettingControl" Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter TargetName="SettingControl" Property="Margin" Value="0,8,0,12" />
+                </Trigger>
+                <Trigger Property="Description" Value=""><Setter TargetName="Explanation" Property="Visibility" Value="Collapsed" /></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="FuseSettingsListItem" TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="8,6" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource ControlCornerRadius}"><ContentPresenter /></Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentPrimaryShade013}" /></Trigger>
+                <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentPrimaryShade013}" /></Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                    <Setter Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="FuseReorderListStyle" TargetType="ListBox">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+        <Setter Property="Background" Value="{DynamicResource SurfacePrimary}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderDefault}" />
+        <Setter Property="BorderThickness" Value="1" /><Setter Property="Padding" Value="4" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource FuseSettingsListItem}" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
+                <ScrollViewer Focusable="False" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                              HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"><ItemsPresenter /></ScrollViewer>
+            </Border>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <!-- CheckBox retains its TogglePattern/accessibility and events, but no checkbox glyph or native template remains. -->
+    <Style x:Key="FuseSettingsToggle" TargetType="CheckBox">
+        <Setter Property="MinHeight" Value="32" /><Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" /><Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+            <StackPanel Orientation="Horizontal" Background="Transparent">
+                <Grid Width="62" Height="28">
+                    <Border x:Name="Track" Background="{DynamicResource SurfacePrimaryShade004}" BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1" CornerRadius="{DynamicResource CornerShape006}" />
+                    <Ellipse x:Name="Knob" Width="20" Height="20" Margin="4,0" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource TextSecondary}" />
+                    <TextBlock x:Name="State" Text="OFF" Foreground="{DynamicResource TextSecondary}" FontSize="9" Margin="0,0,6,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+                <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentPrimary}" />
+                    <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" /><Setter TargetName="Knob" Property="Fill" Value="{DynamicResource BackgroundPrimary}" />
+                    <Setter TargetName="State" Property="Text" Value="ON" /><Setter TargetName="State" Property="HorizontalAlignment" Value="Left" /><Setter TargetName="State" Property="Margin" Value="7,0,0,0" /><Setter TargetName="State" Property="Foreground" Value="{DynamicResource TextOnAccent}" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" /></Trigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsKeyboardNavigation, Source={x:Static services:InputFocusService.Current}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BorderActive}" />
+                </MultiDataTrigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+                    <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextDisabled}" />
+                    <Setter TargetName="State" Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="FuseSettingsTextBox" TargetType="TextBox">
+        <Setter Property="Height" Value="38" /><Setter Property="Padding" Value="10,5" />
+        <Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="{DynamicResource BackgroundPrimary}" /><Setter Property="BorderBrush" Value="{DynamicResource BorderDefault}" /><Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CaretBrush" Value="{DynamicResource AccentPrimary}" /><Setter Property="SelectionBrush" Value="{DynamicResource AccentPrimaryShade013}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+        <Setter Property="ContextMenu"><Setter.Value>
+            <ContextMenu Style="{DynamicResource FuzeContextMenuStyle}">
+                <MenuItem Header="Couper" Command="ApplicationCommands.Cut" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <MenuItem Header="Copier" Command="ApplicationCommands.Copy" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <MenuItem Header="Coller" Command="ApplicationCommands.Paste" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <MenuItem Header="Tout sélectionner" Command="ApplicationCommands.SelectAll" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            </ContextMenu>
+        </Setter.Value></Setter>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+            <Border x:Name="InputBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- TextBoxBase already forwards Padding to the ScrollViewer.
+                         Adding it as a margin too clips text in narrow fields. -->
+                    <ScrollViewer x:Name="PART_ContentHost" />
+                    <Border x:Name="InlineNumberSteps" Grid.Column="1" BorderThickness="1,0,0,0"
+                            BorderBrush="{TemplateBinding BorderBrush}">
+                        <ContentPresenter VerticalAlignment="Center"
+                                          Content="{Binding Path=(controls:FuzeNumericStepButtons.InlineContent), RelativeSource={RelativeSource TemplatedParent}}" />
+                    </Border>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="controls:FuzeNumericStepButtons.InlineContent" Value="{x:Null}">
+                    <Setter TargetName="InlineNumberSteps" Property="Visibility" Value="Collapsed" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" /></Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource BorderActive}" /></Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                    <Setter Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+
+                    <Setter TargetName="InputBorder" Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <!-- Shared native variable-block input for rename templates and numbering.
+         Same semantic surfaces, caret, corners and focus as the other fields. -->
+    <Style x:Key="FuseRenameFormatInput" TargetType="RichTextBox">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="{DynamicResource BackgroundPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderDefault}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CaretBrush" Value="{DynamicResource AccentPrimary}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource AccentPrimaryShade013}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RichTextBox">
+            <Border x:Name="InputBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" /></Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource BorderActive}" /></Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                    <Setter Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="FuseSettingsNumberBox" TargetType="TextBox" BasedOn="{StaticResource FuseSettingsTextBox}">
+        <Setter Property="Width" Value="94" /><Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="TextAlignment" Value="Center" /><Setter Property="Padding" Value="8,5" />
+    </Style>
+        <Style x:Key="FuseSettingsSegment" TargetType="RadioButton">
+            <Setter Property="Width" Value="78" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade013}" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundSecondaryShade005}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade004}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="SegmentBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource CornerShape004}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsEnabled" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="SegmentBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade011}" />
+                                <Setter TargetName="SegmentBorder" Property="BorderBrush" Value="{DynamicResource BorderDefaultShade008}" />
+                            </MultiTrigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SegmentBorder" Property="Background" Value="{DynamicResource AccentPrimaryShade001}" />
+                                <Setter TargetName="SegmentBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimaryShade006}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentShade001}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                    <Setter Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+
+                    <Setter TargetName="SegmentBorder" Property="Background" Value="{DynamicResource ButtonDisabledBackground}" />
+                    <Setter TargetName="SegmentBorder" Property="BorderBrush" Value="{DynamicResource ButtonDisabledBorder}" />
+                </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+</ResourceDictionary>

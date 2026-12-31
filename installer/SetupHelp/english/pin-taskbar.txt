@@ -1,0 +1,8 @@
+Pin Fuze to the taskbar
+
+1. Open Start and type Fuze.
+2. Right-click the Fuze app. Select Pin to taskbar (it may be under More).
+
+If Fuze is already open, you can also right-click its taskbar icon and select Pin to taskbar. Choose Pin to Start instead if you want it in the pinned section of the Start menu.
+
+Nothing is pinned automatically.

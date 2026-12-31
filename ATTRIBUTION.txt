@@ -1,0 +1,61 @@
+Fuze Windows — attribution et identification de l’origine
+=========================================================
+
+Copyright © 2026 ImWeLLaN — contributions originales / original contributions.
+
+FR — Conditions supplémentaires pour les contributions originales dont
+ImWeLLaN détient les droits et dont les sources renvoient au présent avis.
+
+1. Attribution (GPLv3, section 7(b)). Conservez l’avis de copyright ci-dessus
+   et le présent avis dans les distributions contenant ces contributions,
+   que vous distribuiez le code source ou un binaire. Si vous redistribuez
+   une application dont l’interface interactive doit afficher les avis
+   juridiques appropriés selon la GPLv3, maintenez ce crédit de façon lisible
+   dans « À propos », « Crédits » ou une rubrique équivalente.
+   Un libellé exact ou de sens équivalent convient :
+   « Basé sur Fuze — contributions originales © 2026 ImWeLLaN. »
+
+2. Origine (GPLv3, section 7(c)). Identifiez raisonnablement comme modifiée
+   toute version modifiée que vous redistribuez. Ne présentez pas une version
+   dérivée comme l’édition officielle ni comme approuvée par ImWeLLaN sans
+   autorisation. La mention factuelle de l’origine est permise.
+
+3. Nom et visuels (GPLv3, sections 7(d) et 7(e)). Le nom ImWeLLaN peut être
+   employé pour un crédit ou une référence factuelle, mais pas pour laisser
+   entendre un parrainage ou une approbation sans autorisation. La licence
+   du code n’accorde aucun droit de marque sur les noms, logos ou signes
+   distinctifs. Cet avis ne revendique aucun enregistrement et ne limite
+   pas les usages descriptifs autorisés par la loi.
+
+Ces conditions portent sur les éléments effectivement repris et sur les
+copies redistribuées. Elles n’imposent pas de mention sur chaque annonce ou
+publication promotionnelle, ni de publication des modifications privées.
+Conservez aussi les crédits des autres auteurs et les avis de tiers.
+
+EN — Additional terms for original contributions for which ImWeLLaN holds
+the necessary rights and whose source files refer to this notice.
+
+1. Attribution (GPLv3 section 7(b)). Preserve the copyright notice above
+   and this notice in distributions containing these contributions, in
+   source or binary form. Where GPLv3 requires the redistributed application
+   to display Appropriate Legal Notices in its interactive interface,
+   keep the credit legible in About, Credits or an equivalent section.
+   This wording or an
+   equivalent is sufficient: “Based on Fuze — original contributions
+   © 2026 ImWeLLaN.”
+
+2. Origin (GPLv3 section 7(c)). Reasonably mark redistributed modified
+   versions as modified. Do not misrepresent a derived version as the
+   official release or imply endorsement by ImWeLLaN without permission.
+   Factual attribution is allowed.
+
+3. Names and artwork (GPLv3 sections 7(d) and 7(e)). The name ImWeLLaN may
+   be used for factual attribution, but not to imply sponsorship or
+   approval without permission. The code license does not grant trademark
+   rights in names, logos or other marks. This notice claims no trademark
+   registration and does not restrict lawful descriptive uses.
+
+These terms concern the reused material and redistributed copies. They
+do not require credit in every promotional announcement or disclosure of
+private modifications. Keep other authors’ credits and third-party notices
+as applicable.

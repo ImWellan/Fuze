@@ -1,0 +1,338 @@
+<Window x:Class="FusePlayer.TrackSyncDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Synchronisation des pistes"
+        Width="690" Height="570"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        Cursor="Arrow"
+        PreviewKeyDown="Window_OnPreviewKeyDown"
+        FontFamily="Segoe UI Variable Text">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="58" />
+                <RowDefinition x:Name="VideoRow" Height="116" />
+                <RowDefinition x:Name="AudioRow" Height="116" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition x:Name="SubtitleRow" Height="116" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="DialogTitleText" Margin="18,0,8,0"
+                               Text="Synchronisation des pistes"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1"
+                            Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;"
+                            ToolTip="Fermer"
+                            Click="Close_OnClick" />
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="20,10,20,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="IntroText" Text="Ajustement en temps réel pendant la lecture"
+                           Foreground="{DynamicResource TextPrimaryShade029}" FontSize="13.5"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Border Margin="0,0,7,0" Padding="7,3"
+                            Background="{DynamicResource SurfaceHoverShade025}" CornerRadius="{DynamicResource CornerShape002}"
+                            ToolTipService.Placement="Top"
+                            ToolTip="Une valeur négative fait arriver la piste plus tôt.">
+                        <TextBlock Text="−  avancé"
+                                   Foreground="{DynamicResource TextPrimaryShade028}" FontSize="12" />
+                    </Border>
+                    <Border Padding="7,3"
+                            Background="{DynamicResource SurfaceHoverShade025}" CornerRadius="{DynamicResource CornerShape002}"
+                            ToolTipService.Placement="Top"
+                            ToolTip="Une valeur positive fait arriver la piste plus tard.">
+                        <TextBlock Text="+  retardé"
+                                   Foreground="{DynamicResource TextPrimaryShade028}" FontSize="12" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Border x:Name="VideoSection" Grid.Row="2" Margin="20,5,20,5"
+                    Background="{DynamicResource BackgroundPrimaryShade020}" BorderBrush="{DynamicResource BorderDefaultShade014}"
+                    BorderThickness="1" CornerRadius="{DynamicResource CornerShape002}">
+                <Grid Margin="14,9">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="30" />
+                        <RowDefinition Height="38" />
+                        <RowDefinition Height="24" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="VIDÉO" Foreground="{DynamicResource IconAccentBrush}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="•" Grid.Column="1" Margin="10,0"
+                                   Foreground="{DynamicResource TextPrimaryShade001}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock x:Name="VideoTrackText" Grid.Column="2"
+                                   Foreground="{DynamicResource TextSecondaryShade050}" FontSize="12.5"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="260" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    HorizontalAlignment="Center">
+                            <Button Content="−100 ms" Tag="Video:-100" Click="StepButton_OnClick"
+                                    AutomationProperties.Name="Avancer la vidéo de 100 millisecondes"
+                                    Style="{StaticResource TextButton}" Height="30" Width="78" Margin="0,0,8,0" />
+                            <Grid Width="88" Height="38" Margin="0,0,8,0">
+                            <TextBox x:Name="VideoValueTextBox" Tag="Video"
+                                     Style="{StaticResource SecondaryDialogTextBox}"
+                                     AutomationProperties.Name="Décalage vidéo en millisecondes"
+                                     Width="88" Padding="2"
+                                     FontFamily="Cascadia Mono" FontSize="14"
+                                      TextAlignment="Center" VerticalContentAlignment="Center"
+                                     SnapsToDevicePixels="True" UseLayoutRounding="True"
+                                     PreviewTextInput="ValueTextBox_OnPreviewTextInput"
+                                     LostKeyboardFocus="ValueTextBox_OnLostKeyboardFocus"
+                                     PreviewKeyDown="ValueTextBox_OnPreviewKeyDown" />
+                            <TextBlock Text="ms" Margin="0,0,7,0" Foreground="{DynamicResource TextSecondaryShade039}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       IsHitTestVisible="False" />
+                            </Grid>
+                            <Button Content="+100 ms" Tag="Video:100" Click="StepButton_OnClick"
+                                    AutomationProperties.Name="Retarder la vidéo de 100 millisecondes"
+                                    Style="{StaticResource TextButton}" Height="30" Width="78" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Réinitialiser" Tag="Video" Click="ResetRowButton_OnClick"
+                                AutomationProperties.Name="Réinitialiser la vidéo"
+                                Style="{StaticResource TextButton}" Height="30"
+                                HorizontalAlignment="Left" Margin="8,0,0,0" />
+                    </Grid>
+                    <Slider x:Name="VideoSlider" Grid.Row="2" Tag="Video"
+                            AutomationProperties.Name="Curseur de synchronisation vidéo"
+                            Minimum="-30000" Maximum="30000"
+                            SmallChange="50" LargeChange="500" TickFrequency="50"
+                            IsSnapToTickEnabled="True" ValueChanged="OffsetSlider_OnValueChanged" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="AudioSection" Grid.Row="3" Margin="20,5,20,5"
+                    Background="{DynamicResource BackgroundPrimaryShade020}" BorderBrush="{DynamicResource BorderDefaultShade014}"
+                    BorderThickness="1" CornerRadius="{DynamicResource CornerShape002}">
+                <Grid Margin="14,9">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="30" />
+                        <RowDefinition Height="38" />
+                        <RowDefinition Height="24" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="AUDIO" Foreground="{DynamicResource IconAccentBrush}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="•" Grid.Column="1" Margin="10,0"
+                                   Foreground="{DynamicResource TextPrimaryShade001}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock x:Name="AudioTrackText" Grid.Column="2"
+                                   Foreground="{DynamicResource TextSecondaryShade050}" FontSize="12.5"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="260" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    HorizontalAlignment="Center">
+                            <Button Content="−100 ms" Tag="Audio:-100" Click="StepButton_OnClick"
+                                    AutomationProperties.Name="Avancer l’audio de 100 millisecondes"
+                                    Style="{StaticResource TextButton}" Height="30" Width="78" Margin="0,0,8,0" />
+                            <Grid Width="88" Height="38" Margin="0,0,8,0">
+                            <TextBox x:Name="AudioValueTextBox" Tag="Audio"
+                                     Style="{StaticResource SecondaryDialogTextBox}"
+                                     AutomationProperties.Name="Décalage audio en millisecondes"
+                                     Width="88" Padding="2"
+                                     FontFamily="Cascadia Mono" FontSize="14"
+                                      TextAlignment="Center" VerticalContentAlignment="Center"
+                                     SnapsToDevicePixels="True" UseLayoutRounding="True"
+                                     PreviewTextInput="ValueTextBox_OnPreviewTextInput"
+                                     LostKeyboardFocus="ValueTextBox_OnLostKeyboardFocus"
+                                     PreviewKeyDown="ValueTextBox_OnPreviewKeyDown" />
+                            <TextBlock Text="ms" Margin="0,0,7,0" Foreground="{DynamicResource TextSecondaryShade039}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       IsHitTestVisible="False" />
+                            </Grid>
+                            <Button Content="+100 ms" Tag="Audio:100" Click="StepButton_OnClick"
+                                    AutomationProperties.Name="Retarder l’audio de 100 millisecondes"
+                                    Style="{StaticResource TextButton}" Height="30" Width="78" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Réinitialiser" Tag="Audio" Click="ResetRowButton_OnClick"
+                                AutomationProperties.Name="Réinitialiser l’audio"
+                                Style="{StaticResource TextButton}" Height="30"
+                                HorizontalAlignment="Left" Margin="8,0,0,0" />
+                    </Grid>
+                    <Slider x:Name="AudioSlider" Grid.Row="2" Tag="Audio"
+                            AutomationProperties.Name="Curseur de synchronisation audio"
+                            Minimum="-30000" Maximum="30000"
+                            SmallChange="50" LargeChange="500" TickFrequency="50"
+                            IsSnapToTickEnabled="True" ValueChanged="OffsetSlider_OnValueChanged" />
+                </Grid>
+            </Border>
+
+            <StackPanel x:Name="AudioAlignmentPanel" Grid.Row="4" Margin="20,4,20,4" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="AudioAlignmentButton" Style="{StaticResource TextButton}" Padding="10,5"
+                            Content="{secondary:LocalizedKey Playback.AudioAlignment.Adjust}" Click="AudioAlignment_OnClick" />
+                    <Button x:Name="AudioAlignmentKeepButton" Style="{StaticResource TextButton}" Padding="10,5"
+                            Margin="8,0,0,0" Visibility="Collapsed"
+                            Content="{secondary:LocalizedKey Playback.AudioAlignment.Keep}" Click="AudioAlignmentKeep_OnClick" />
+                    <Button x:Name="AudioAlignmentRestoreButton" Style="{StaticResource TextButton}" Padding="10,5"
+                            Margin="8,0,0,0" Visibility="Collapsed"
+                            Content="{secondary:LocalizedKey Playback.AudioAlignment.Restore}" Click="AudioAlignmentRestore_OnClick" />
+                </StackPanel>
+                <TextBlock x:Name="AudioAlignmentStatus" Margin="2,5,2,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryShade050}" />
+            </StackPanel>
+
+            <Border x:Name="SubtitleSection" Grid.Row="5" Margin="20,5,20,5"
+                    Background="{DynamicResource BackgroundPrimaryShade020}" BorderBrush="{DynamicResource BorderDefaultShade014}"
+                    BorderThickness="1" CornerRadius="{DynamicResource CornerShape002}">
+                <Grid Margin="14,9">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="30" />
+                        <RowDefinition Height="38" />
+                        <RowDefinition Height="24" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="SOUS-TITRES" Foreground="{DynamicResource IconAccentBrush}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="•" Grid.Column="1" Margin="10,0"
+                                   Foreground="{DynamicResource TextPrimaryShade001}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SubtitleTrackText" Grid.Column="2"
+                                   Foreground="{DynamicResource TextSecondaryShade050}" FontSize="12.5"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="260" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    HorizontalAlignment="Center">
+                            <Button Content="−100 ms" Tag="Subtitle:-100" Click="StepButton_OnClick"
+                                    AutomationProperties.Name="Avancer les sous-titres de 100 millisecondes"
+                                    Style="{StaticResource TextButton}" Height="30" Width="78" Margin="0,0,8,0" />
+                            <Grid Width="88" Height="38" Margin="0,0,8,0">
+                            <TextBox x:Name="SubtitleValueTextBox" Tag="Subtitle"
+                                     Style="{StaticResource SecondaryDialogTextBox}"
+                                     AutomationProperties.Name="Décalage des sous-titres en millisecondes"
+                                     Width="88" Padding="2"
+                                     FontFamily="Cascadia Mono" FontSize="14"
+                                      TextAlignment="Center" VerticalContentAlignment="Center"
+                                     SnapsToDevicePixels="True" UseLayoutRounding="True"
+                                     PreviewTextInput="ValueTextBox_OnPreviewTextInput"
+                                     LostKeyboardFocus="ValueTextBox_OnLostKeyboardFocus"
+                                     PreviewKeyDown="ValueTextBox_OnPreviewKeyDown" />
+                            <TextBlock Text="ms" Margin="0,0,7,0" Foreground="{DynamicResource TextSecondaryShade039}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       IsHitTestVisible="False" />
+                            </Grid>
+                            <Button Content="+100 ms" Tag="Subtitle:100" Click="StepButton_OnClick"
+                                    AutomationProperties.Name="Retarder les sous-titres de 100 millisecondes"
+                                    Style="{StaticResource TextButton}" Height="30" Width="78" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Réinitialiser" Tag="Subtitle" Click="ResetRowButton_OnClick"
+                                AutomationProperties.Name="Réinitialiser les sous-titres"
+                                Style="{StaticResource TextButton}" Height="30"
+                                HorizontalAlignment="Left" Margin="8,0,0,0" />
+                    </Grid>
+                    <Slider x:Name="SubtitleSlider" Grid.Row="2" Tag="Subtitle"
+                            AutomationProperties.Name="Curseur de synchronisation des sous-titres"
+                            Minimum="-30000" Maximum="30000"
+                            SmallChange="50" LargeChange="500" TickFrequency="50"
+                            IsSnapToTickEnabled="True" ValueChanged="OffsetSlider_OnValueChanged" />
+                </Grid>
+            </Border>
+
+            <StackPanel x:Name="SubtitleAlignmentPanel" Grid.Row="6" Margin="20,4,20,4" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="SubtitleAlignmentButton" Style="{StaticResource TextButton}" Padding="10,5"
+                            Content="{secondary:LocalizedKey Playback.SubtitleAlignment.Adjust}" Click="SubtitleAlignment_OnClick" />
+                    <Button x:Name="SubtitleAlignmentRestoreButton" Style="{StaticResource TextButton}" Padding="10,5"
+                            Margin="8,0,0,0" Visibility="Collapsed"
+                            Content="{secondary:LocalizedKey Playback.SubtitleAlignment.Restore}" Click="SubtitleAlignmentRestore_OnClick" />
+                    <Button x:Name="SubtitleAlignmentSaveButton" Style="{StaticResource TextButton}" Padding="10,5"
+                            Margin="8,0,0,0" Visibility="Collapsed"
+                            Content="{secondary:LocalizedKey Playback.SubtitleAlignment.SaveCopy}" Click="SubtitleAlignmentSave_OnClick" />
+                </StackPanel>
+                <TextBlock x:Name="SubtitleAlignmentStatus" Margin="2,5,2,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryShade050}" />
+            </StackPanel>
+
+            <Border Grid.Row="7" Margin="20,5,20,4" Padding="10,0"
+                    Background="{DynamicResource SurfacePrimaryShade051}" CornerRadius="{DynamicResource CornerShape004}">
+                <TextBlock x:Name="EffectiveDelayText"
+                           Foreground="{DynamicResource TextSecondaryShade019}" FontFamily="Cascadia Mono"
+                           FontSize="12" VerticalAlignment="Center"
+                           TextAlignment="Center" />
+            </Border>
+
+            <Grid Grid.Row="8" Margin="20,8,20,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="ResetAllButton" Content="Tout réinitialiser"
+                        Style="{StaticResource TextButton}"
+                        HorizontalAlignment="Left"
+                        Click="ResetAll_OnClick" />
+                <Button Grid.Column="1" Content="Fermer"
+                        Style="{StaticResource TextButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}" BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
+                        Click="Close_OnClick" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

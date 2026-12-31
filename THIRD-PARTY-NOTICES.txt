@@ -1,0 +1,105 @@
+Fuze — avis sur les composants tiers
+=====================================
+
+Fuze utilise les composants et ressources tiers suivants :
+
+Renommage : les opérations de numérotation, suppression et déplacement de
+caractères se réfèrent à MKVToolNix Batch by Wellan (tool.cpp, répertoire
+src/mkvtoolnix-gui/batch). Contributions Batch : copyright © 2026 Wellan.
+MKVToolNix amont : copyright Moritz Bunkus et contributeurs, GPL-2.0-only.
+L'avis de Wellan annonce GPL-2.0-or-later pour ses modifications ; cela ne
+change pas la licence du code amont. L'étendue des emprunts doit être revue
+avant la distribution publique de Fuze. L'interface Qt, les opérations MKV et
+le remuxage ne sont pas intégrés à Fuze.
+Provenance : docs/RenameManager302.md. Projet : https://mkvtoolnix.download/
+Texte : Licenses/GPL-2.0.txt.
+
+1. mpv / libmpv, FFmpeg et bibliothèques natives
+   Build Windows x86-64 du 31 août 2026. Révisions vérifiées à partir des
+   journaux d'origine et de l'empreinte du binaire :
+   mpv : 2ee0b2a04b60d9a76ff2be053ba149f935c57855
+   FFmpeg : 818cecc6e1afab932cf4d40ef0d7b8cd40311a17
+   Recette mpv-winbuild-cmake : tag 20260814, avec correctifs locaux.
+   Copyright © les contributeurs de mpv, FFmpeg et des bibliothèques tierces.
+   Licence du binaire natif combiné : GPL-3.0-or-later. La compilation de
+   FFmpeg incorpore des composants GPL et active --enable-version3.
+   Projet et code source : https://github.com/mpv-player/mpv
+   FFmpeg : https://ffmpeg.org/
+   Build Windows : https://github.com/shinchiro/mpv-winbuild-cmake
+   SHA-256 de libmpv-2.dll :
+   F709C7CA8B183BEC76B8158BF0C45C53018C63366750729352612F228FF7BDEA
+
+   FFmpeg en ligne de commande : Tools/ffmpeg.exe, fourni séparément avec
+   l'installateur, issu du même build audité (FFmpeg et libx264).
+   Licence du binaire autonome : GPL-3.0-or-later.
+   SHA-256 : 16080A6A14A2BFB09086EE6CEBE661585CFD01CB4C8B6DEF3D66503F9318F980
+
+   Chargeur Vulkan de secours : Runtime/Vulkan/vulkan-1.dll, issu du même
+   build. Khronos Group et contributeurs, Apache-2.0 et avis des exceptions
+   dans les sources. Texte : Licenses/Native/vulkan-LICENSE.txt.
+   SHA-256 : 5462736E1D95305C7AC8A801804FA40D35F1542E28EAC511B031C767A73C9FDB
+
+   Texte GPLv3 : Licenses/GPL-3.0.txt. Avis amont : Licenses/Native/.
+   Inventaire et sources correspondantes : THIRD-PARTY-SOURCE-MANIFEST.md.
+
+2. flag-icons
+   Copyright © 2013 Panayiotis Lipiridis.
+   Licence : MIT.
+   Projet : https://github.com/lipis/flag-icons
+   Le texte de licence se trouve dans Assets/Flags/LICENSE-flag-icons.txt.
+
+3. Microsoft Fluent System Icons
+   Copyright (c) 2020 Microsoft Corporation.
+   Licence : MIT.
+   Projet : https://github.com/microsoft/fluentui-system-icons
+   Revision des vecteurs Regular 20 integres :
+   a347af95478f989038cccbf085978865264c048a.
+   Le texte de licence se trouve dans Licenses/Fluent-System-Icons-MIT.txt.
+   Seuls les traces vectoriels necessaires sont integres, adaptes aux couleurs
+   et au gabarit Fuse. Aucune bibliotheque runtime Fluent n'est ajoutee.
+
+4. WebRtcVadSharp 1.3.2 et WebRTC VAD
+   Utilisés localement pour détecter les plages de parole.
+   Adaptateur : copyright 2020 Jay Miller, licence MIT.
+   WebRTC VAD : copyright 2011 The WebRTC project authors, licence BSD à trois clauses.
+   Projet : https://github.com/ladenedge/WebRtcVadSharp
+   Texte de licence : Licenses/WebRtcVadSharp.txt.
+
+5. QRCoder 1.6.0
+   Copyright (c) 2013–2018 Raffael Herrmann. MIT.
+   https://github.com/codebude/QRCoder
+   Texte : Licenses/Windows/QRCoder-LICENSE.txt.
+
+6. Accès au catalogue SQLite
+   Microsoft.Data.Sqlite et Microsoft.Data.Sqlite.Core 10.0.12 : MIT.
+   Copyright .NET Foundation and Contributors. https://github.com/dotnet/efcore
+   SQLitePCLRaw 2.1.12 (bundle_e_sqlite3, core, lib.e_sqlite3, provider.e_sqlite3) :
+   Apache-2.0. https://github.com/ericsink/SQLitePCL.raw
+   SQLite amont : domaine public. https://www.sqlite.org/copyright.html
+   Textes : Licenses/Windows/Microsoft.Data.Sqlite-LICENSE.txt et
+   Licenses/Windows/SQLitePCLRaw-LICENSE.txt.
+
+7. .NET, Windows Desktop (WPF) et ASP.NET Core, runtime x64 10.0.10
+   Microsoft et contributeurs ; licences et avis exacts du runtime fournis
+   sous Licenses/Windows/ (dotnet-runtime, dotnet-windowsdesktop, WPF,
+   aspnetcore). Les composants .NET additionnels du moteur de médiathèque
+   (System.Drawing.Common, Microsoft.Win32.SystemEvents et
+   System.Security.Cryptography.ProtectedData 10.0.12, MIT) y ont aussi leurs
+   avis. La licence MIT .NET s'applique aux composants Microsoft concernés.
+   https://github.com/dotnet/core/blob/main/license-information.md
+
+8. TMDB (The Movie Database)
+   This product uses the TMDB API but is not endorsed or certified by TMDB.
+   Logo : Travis Bell / TMDB, version bleue carrée provenant de l'original
+   TMDB (empreinte SHA-256 d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b).
+   Rendu PNG sans changement de couleurs ou de proportions.
+   Provenance et attribution du fichier archivé (CC BY-SA 4.0 indiquée) :
+   https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg
+   https://creativecommons.org/licenses/by-sa/4.0/
+   Usage du logo uniquement pour l'attribution de l'API TMDB. La marque et
+   les droits relatifs aux données ou images tierces ne sont pas concédés
+   par Fuze. https://developer.themoviedb.org/docs/faq
+
+Le dossier de référence mpv-master n'est pas la source du binaire distribué.
+La DLL effectivement chargée est fournie séparément sous Native/ dans les
+sources de travail.

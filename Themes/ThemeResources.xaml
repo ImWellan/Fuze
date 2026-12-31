@@ -1,0 +1,815 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- Semantic shade variants preserve the original Sombre Fuse design. -->
+    <Color x:Key="AccentBufferedBrushColor">#FFFF9A72</Color>
+    <SolidColorBrush x:Key="AccentBufferedBrush" Color="{DynamicResource AccentBufferedBrushColor}" />
+    <Color x:Key="MenuSurfaceBackgroundColor">#FF242A33</Color>
+    <SolidColorBrush x:Key="MenuSurfaceBackground" Color="{DynamicResource MenuSurfaceBackgroundColor}" />
+    <Color x:Key="MenuItemHoverBackgroundColor">#FF3A3235</Color>
+    <SolidColorBrush x:Key="MenuItemHoverBackground" Color="{DynamicResource MenuItemHoverBackgroundColor}" />
+    <!-- Shared state palette, resolved centrally for every theme/custom accent. -->
+    <Thickness x:Key="ThemeKeyboardFocusBorderThickness">1</Thickness>
+    <!-- One icon palette; legacy navigation names are compatibility aliases. -->
+    <!-- Shared foreground palette for accent text AND icons (historical IconAccent* keys). -->
+    <Color x:Key="IconAccentBrushColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="IconAccentBrush" Color="{DynamicResource IconAccentBrushColor}" />
+    <Color x:Key="IconAccentMutedBrushColor">#FFD6A08A</Color>
+    <SolidColorBrush x:Key="IconAccentMutedBrush" Color="{DynamicResource IconAccentMutedBrushColor}" />
+    <Color x:Key="IconAccentHoverBrushColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="IconAccentHoverBrush" Color="{DynamicResource IconAccentHoverBrushColor}" />
+    <Color x:Key="IconAccentPressedBrushColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="IconAccentPressedBrush" Color="{DynamicResource IconAccentPressedBrushColor}" />
+    <Color x:Key="IconAccentDisabledBrushColor">#FFB18D7D</Color>
+    <SolidColorBrush x:Key="IconAccentDisabledBrush" Color="{DynamicResource IconAccentDisabledBrushColor}" />
+    <Color x:Key="NavigationAccentBrushColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="NavigationAccentBrush" Color="{DynamicResource NavigationAccentBrushColor}" />
+    <Color x:Key="NavigationAccentMutedBrushColor">#FFD6A08A</Color>
+    <SolidColorBrush x:Key="NavigationAccentMutedBrush" Color="{DynamicResource NavigationAccentMutedBrushColor}" />
+    <Color x:Key="ButtonAccentBackgroundColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="ButtonAccentBackground" Color="{DynamicResource ButtonAccentBackgroundColor}" />
+    <Color x:Key="ButtonAccentForegroundColor">#FF171C24</Color>
+    <SolidColorBrush x:Key="ButtonAccentForeground" Color="{DynamicResource ButtonAccentForegroundColor}" />
+    <Color x:Key="ButtonAccentBorderColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="ButtonAccentBorder" Color="{DynamicResource ButtonAccentBorderColor}" />
+    <Color x:Key="ButtonAccentHoverBorderColor">#FF171C24</Color>
+    <SolidColorBrush x:Key="ButtonAccentHoverBorder" Color="{DynamicResource ButtonAccentHoverBorderColor}" />
+    <Color x:Key="ButtonSecondaryBackgroundColor">#FF242A33</Color>
+    <SolidColorBrush x:Key="ButtonSecondaryBackground" Color="{DynamicResource ButtonSecondaryBackgroundColor}" />
+    <Color x:Key="ButtonSecondaryHoverBackgroundColor">#FF303743</Color>
+    <SolidColorBrush x:Key="ButtonSecondaryHoverBackground" Color="{DynamicResource ButtonSecondaryHoverBackgroundColor}" />
+    <Color x:Key="ButtonSecondaryPressedBackgroundColor">#FF414957</Color>
+    <SolidColorBrush x:Key="ButtonSecondaryPressedBackground" Color="{DynamicResource ButtonSecondaryPressedBackgroundColor}" />
+    <Color x:Key="ButtonSecondaryForegroundColor">#FFE8ECF2</Color>
+    <SolidColorBrush x:Key="ButtonSecondaryForeground" Color="{DynamicResource ButtonSecondaryForegroundColor}" />
+    <Color x:Key="ButtonSecondaryBorderColor">#FF3A414B</Color>
+    <SolidColorBrush x:Key="ButtonSecondaryBorder" Color="{DynamicResource ButtonSecondaryBorderColor}" />
+    <Color x:Key="ButtonSecondaryHoverBorderColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="ButtonSecondaryHoverBorder" Color="{DynamicResource ButtonSecondaryHoverBorderColor}" />
+    <Color x:Key="ButtonFocusBorderColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="ButtonFocusBorder" Color="{DynamicResource ButtonFocusBorderColor}" />
+    <Color x:Key="ButtonPressedBorderColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="ButtonPressedBorder" Color="{DynamicResource ButtonPressedBorderColor}" />
+    <Color x:Key="ButtonDisabledBackgroundColor">#FF1E232C</Color>
+    <SolidColorBrush x:Key="ButtonDisabledBackground" Color="{DynamicResource ButtonDisabledBackgroundColor}" />
+    <Color x:Key="ButtonDisabledForegroundColor">#FF9BA3AE</Color>
+    <SolidColorBrush x:Key="ButtonDisabledForeground" Color="{DynamicResource ButtonDisabledForegroundColor}" />
+    <Color x:Key="ButtonDisabledBorderColor">#FF3A414B</Color>
+    <SolidColorBrush x:Key="ButtonDisabledBorder" Color="{DynamicResource ButtonDisabledBorderColor}" />
+    <Color x:Key="ButtonDangerBackgroundColor">#FFFF6B73</Color>
+    <SolidColorBrush x:Key="ButtonDangerBackground" Color="{DynamicResource ButtonDangerBackgroundColor}" />
+    <Color x:Key="ButtonDangerForegroundColor">#FF171C24</Color>
+    <SolidColorBrush x:Key="ButtonDangerForeground" Color="{DynamicResource ButtonDangerForegroundColor}" />
+    <Color x:Key="ExpandButtonBackgroundColor">#FF080A0E</Color>
+    <SolidColorBrush x:Key="ExpandButtonBackground" Color="{DynamicResource ExpandButtonBackgroundColor}" />
+    <Color x:Key="ExpandButtonForegroundColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="ExpandButtonForeground" Color="{DynamicResource ExpandButtonForegroundColor}" />
+    <Color x:Key="ExpandButtonBorderColor">#FF3A414B</Color>
+    <SolidColorBrush x:Key="ExpandButtonBorder" Color="{DynamicResource ExpandButtonBorderColor}" />
+    <Color x:Key="ExpandButtonHoverBackgroundColor">#FF1E252E</Color>
+    <SolidColorBrush x:Key="ExpandButtonHoverBackground" Color="{DynamicResource ExpandButtonHoverBackgroundColor}" />
+    <Color x:Key="ExpandButtonHoverForegroundColor">#FFFF9A48</Color>
+    <SolidColorBrush x:Key="ExpandButtonHoverForeground" Color="{DynamicResource ExpandButtonHoverForegroundColor}" />
+    <Color x:Key="ExpandButtonPressedBackgroundColor">#FF34231D</Color>
+    <SolidColorBrush x:Key="ExpandButtonPressedBackground" Color="{DynamicResource ExpandButtonPressedBackgroundColor}" />
+    <Color x:Key="ImageOverlayColor">#D9262B34</Color>
+    <SolidColorBrush x:Key="ImageOverlay" Color="{DynamicResource ImageOverlayColor}" />
+    <Color x:Key="VideoSurfaceColor">#FF000000</Color>
+    <SolidColorBrush x:Key="VideoSurface" Color="{DynamicResource VideoSurfaceColor}" />
+    <Color x:Key="DragShadowColor">#5A000000</Color>
+    <SolidColorBrush x:Key="DragShadow" Color="{DynamicResource DragShadowColor}" />
+    <Color x:Key="BrandWhiteColor">#FFFFFFFF</Color>
+    <SolidColorBrush x:Key="BrandWhite" Color="{DynamicResource BrandWhiteColor}" />
+    <Color x:Key="BrandBlueColor">#FF1877F2</Color>
+    <SolidColorBrush x:Key="BrandBlue" Color="{DynamicResource BrandBlueColor}" />
+    <Color x:Key="BorderActiveColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="BorderActive" Color="{DynamicResource BorderActiveColor}" />
+    <Color x:Key="BrandRedColor">#FFFF0000</Color>
+    <SolidColorBrush x:Key="BrandRed" Color="{DynamicResource BrandRedColor}" />
+    <Color x:Key="BrandCyanColor">#FF25F4EE</Color>
+    <SolidColorBrush x:Key="BrandCyan" Color="{DynamicResource BrandCyanColor}" />
+    <Color x:Key="BrandPinkColor">#FFFE2C55</Color>
+    <SolidColorBrush x:Key="BrandPink" Color="{DynamicResource BrandPinkColor}" />
+    <Color x:Key="MediaCardSurfaceColor">#00000000</Color>
+    <SolidColorBrush x:Key="MediaCardSurface" Color="{DynamicResource MediaCardSurfaceColor}" />
+    <Color x:Key="CardHoverColor">#4DFF7A45</Color>
+    <SolidColorBrush x:Key="CardHover" Color="{DynamicResource CardHoverColor}" />
+    <Color x:Key="CardBorderColor">#00000000</Color>
+    <SolidColorBrush x:Key="CardBorder" Color="{DynamicResource CardBorderColor}" />
+    <Color x:Key="BackdropScrimColor">#AA11151C</Color>
+    <SolidColorBrush x:Key="BackdropScrim" Color="{DynamicResource BackdropScrimColor}" />
+    <Color x:Key="SurfacePrimaryShade001Color">#FF242A33</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade001" Color="{DynamicResource SurfacePrimaryShade001Color}" />
+    <Color x:Key="BorderDefaultShade001Color">#FF414A57</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade001" Color="{DynamicResource BorderDefaultShade001Color}" />
+    <Color x:Key="TextPrimaryShade001Color">#FFF4F5F7</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade001" Color="{DynamicResource TextPrimaryShade001Color}" />
+    <Color x:Key="AccentPrimaryShade001Color">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade001" Color="{DynamicResource AccentPrimaryShade001Color}" />
+    <Color x:Key="TextSecondaryShade001Color">#FF9EA5AF</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade001" Color="{DynamicResource TextSecondaryShade001Color}" />
+    <Color x:Key="TextSecondaryShade002Color">#FFB8BEC7</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade002" Color="{DynamicResource TextSecondaryShade002Color}" />
+    <Color x:Key="SurfacePrimaryShade002Color">#141F252E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade002" Color="{DynamicResource SurfacePrimaryShade002Color}" />
+    <Color x:Key="BorderDefaultShade002Color">#FF2C333D</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade002" Color="{DynamicResource BorderDefaultShade002Color}" />
+    <Color x:Key="TextPrimaryShade002Color">#FFD5D9DE</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade002" Color="{DynamicResource TextPrimaryShade002Color}" />
+    <Color x:Key="AccentPrimaryShade002Color">#FFFF9A48</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade002" Color="{DynamicResource AccentPrimaryShade002Color}" />
+    <Color x:Key="ScrollbarShade001Color">#FF555A62</Color>
+    <SolidColorBrush x:Key="ScrollbarShade001" Color="{DynamicResource ScrollbarShade001Color}" />
+    <Color x:Key="BackgroundSecondaryShade001Color">#F2171C24</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade001" Color="{DynamicResource BackgroundSecondaryShade001Color}" />
+    <Color x:Key="BorderDefaultShade003Color">#FF3D444F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade003" Color="{DynamicResource BorderDefaultShade003Color}" />
+    <Color x:Key="SurfacePrimaryShade003Color">#FF24272B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade003" Color="{DynamicResource SurfacePrimaryShade003Color}" />
+    <Color x:Key="BackgroundPrimaryShade001Color">#FF0C1016</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade001" Color="{DynamicResource BackgroundPrimaryShade001Color}" />
+    <Color x:Key="BorderDefaultShade004Color">#FF3D4550</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade004" Color="{DynamicResource BorderDefaultShade004Color}" />
+    <Color x:Key="AccentPrimaryShade003Color">#FFFF8A42</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade003" Color="{DynamicResource AccentPrimaryShade003Color}" />
+    <Color x:Key="AccentPrimaryShade004Color">#88FF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade004" Color="{DynamicResource AccentPrimaryShade004Color}" />
+    <Color x:Key="TextPrimaryShade003Color">#FFF1F2F4</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade003" Color="{DynamicResource TextPrimaryShade003Color}" />
+    <Color x:Key="SurfaceHoverShade001Color">#24FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade001" Color="{DynamicResource SurfaceHoverShade001Color}" />
+    <Color x:Key="AccentPrimaryShade005Color">#36FF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade005" Color="{DynamicResource AccentPrimaryShade005Color}" />
+    <Color x:Key="TextSecondaryShade003Color">#FFFFB187</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade003" Color="{DynamicResource TextSecondaryShade003Color}" />
+    <Color x:Key="TextSecondaryShade004Color">#FFAEB4BD</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade004" Color="{DynamicResource TextSecondaryShade004Color}" />
+    <Color x:Key="BorderDefaultShade005Color">#FF707986</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade005" Color="{DynamicResource BorderDefaultShade005Color}" />
+    <Color x:Key="BackgroundSecondaryShade002Color">#FF171C24</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade002" Color="{DynamicResource BackgroundSecondaryShade002Color}" />
+    <Color x:Key="BorderDefaultShade006Color">#FF4B5460</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade006" Color="{DynamicResource BorderDefaultShade006Color}" />
+    <Color x:Key="SurfacePrimaryShade004Color">#FF343B45</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade004" Color="{DynamicResource SurfacePrimaryShade004Color}" />
+    <Color x:Key="BorderDefaultShade007Color">#FF4A535F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade007" Color="{DynamicResource BorderDefaultShade007Color}" />
+    <Color x:Key="SurfaceHoverShade002Color">#FFD9DCE1</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade002" Color="{DynamicResource SurfaceHoverShade002Color}" />
+    <Color x:Key="BorderDefaultShade008Color">#FF737C88</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade008" Color="{DynamicResource BorderDefaultShade008Color}" />
+    <Color x:Key="AccentPrimaryShade006Color">#FFFF9B70</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade006" Color="{DynamicResource AccentPrimaryShade006Color}" />
+    <Color x:Key="BackgroundPrimaryShade002Color">#FF17100B</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade002" Color="{DynamicResource BackgroundPrimaryShade002Color}" />
+    <Color x:Key="TextPrimaryShade004Color">#FFF0F1F3</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade004" Color="{DynamicResource TextPrimaryShade004Color}" />
+    <Color x:Key="SurfacePrimaryShade005Color">#FF202630</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade005" Color="{DynamicResource SurfacePrimaryShade005Color}" />
+    <Color x:Key="SurfacePrimaryShade006Color">#FF2B3038</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade006" Color="{DynamicResource SurfacePrimaryShade006Color}" />
+    <Color x:Key="SurfaceHoverShade003Color">#20FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade003" Color="{DynamicResource SurfaceHoverShade003Color}" />
+    <Color x:Key="SurfaceHoverShade004Color">#32FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade004" Color="{DynamicResource SurfaceHoverShade004Color}" />
+    <Color x:Key="TextPrimaryShade005Color">#FFFFFFFF</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade005" Color="{DynamicResource TextPrimaryShade005Color}" />
+    <Color x:Key="ErrorShade001Color">#FFE24A50</Color>
+    <SolidColorBrush x:Key="ErrorShade001" Color="{DynamicResource ErrorShade001Color}" />
+    <Color x:Key="ErrorShade002Color">#FFB83238</Color>
+    <SolidColorBrush x:Key="ErrorShade002" Color="{DynamicResource ErrorShade002Color}" />
+    <Color x:Key="SurfaceHoverShade005Color">#7AD7D9DE</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade005" Color="{DynamicResource SurfaceHoverShade005Color}" />
+    <Color x:Key="SurfacePrimaryShade007Color">#FF252830</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade007" Color="{DynamicResource SurfacePrimaryShade007Color}" />
+    <Color x:Key="BorderDefaultShade009Color">#FFE4E5E8</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade009" Color="{DynamicResource BorderDefaultShade009Color}" />
+    <Color x:Key="ErrorShade003Color">#FFFF555D</Color>
+    <SolidColorBrush x:Key="ErrorShade003" Color="{DynamicResource ErrorShade003Color}" />
+    <Color x:Key="ErrorShade004Color">#CCFF555D</Color>
+    <SolidColorBrush x:Key="ErrorShade004" Color="{DynamicResource ErrorShade004Color}" />
+    <Color x:Key="BorderDefaultShade010Color">#FFFFFFFF</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade010" Color="{DynamicResource BorderDefaultShade010Color}" />
+    <Color x:Key="SurfaceHoverShade006Color">#14FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade006" Color="{DynamicResource SurfaceHoverShade006Color}" />
+    <Color x:Key="SurfaceHoverShade007Color">#36FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade007" Color="{DynamicResource SurfaceHoverShade007Color}" />
+    <Color x:Key="ErrorShade005Color">#FFF06A70</Color>
+    <SolidColorBrush x:Key="ErrorShade005" Color="{DynamicResource ErrorShade005Color}" />
+    <Color x:Key="TextPrimaryShade006Color">#FFF4F4F4</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade006" Color="{DynamicResource TextPrimaryShade006Color}" />
+    <Color x:Key="AccentPrimaryShade007Color">#FFFF8A65</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade007" Color="{DynamicResource AccentPrimaryShade007Color}" />
+    <Color x:Key="TextSecondaryShade005Color">#FFB4B8BE</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade005" Color="{DynamicResource TextSecondaryShade005Color}" />
+    <Color x:Key="AccentPrimaryShade008Color">#32FF704D</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade008" Color="{DynamicResource AccentPrimaryShade008Color}" />
+    <Color x:Key="SurfacePrimaryShade008Color">#80515860</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade008" Color="{DynamicResource SurfacePrimaryShade008Color}" />
+    <Color x:Key="SurfacePrimaryShade009Color">#F523262B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade009" Color="{DynamicResource SurfacePrimaryShade009Color}" />
+    <Color x:Key="BorderDefaultShade011Color">#B24B5159</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade011" Color="{DynamicResource BorderDefaultShade011Color}" />
+    <Color x:Key="ShadowShade001Color">#FF000000</Color>
+    <SolidColorBrush x:Key="ShadowShade001" Color="{DynamicResource ShadowShade001Color}" />
+    <Color x:Key="BackgroundSecondaryShade003Color">#FF14171B</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade003" Color="{DynamicResource BackgroundSecondaryShade003Color}" />
+    <Color x:Key="TextSecondaryShade006Color">#FF60656D</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade006" Color="{DynamicResource TextSecondaryShade006Color}" />
+    <Color x:Key="ScrollbarShade002Color">#FF20242A</Color>
+    <SolidColorBrush x:Key="ScrollbarShade002" Color="{DynamicResource ScrollbarShade002Color}" />
+    <Color x:Key="TextSecondaryShade007Color">#FF858A92</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade007" Color="{DynamicResource TextSecondaryShade007Color}" />
+    <Color x:Key="SurfaceHoverShade008Color">#3DFFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade008" Color="{DynamicResource SurfaceHoverShade008Color}" />
+    <Color x:Key="SurfaceHoverShade009Color">#FFF8F9FA</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade009" Color="{DynamicResource SurfaceHoverShade009Color}" />
+    <Color x:Key="TextPrimaryShade007Color">#55FFFFFF</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade007" Color="{DynamicResource TextPrimaryShade007Color}" />
+    <Color x:Key="BackgroundPrimaryShade003Color">#FF000000</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade003" Color="{DynamicResource BackgroundPrimaryShade003Color}" />
+    <Color x:Key="TextPrimaryShade008Color">#FFE8EBEF</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade008" Color="{DynamicResource TextPrimaryShade008Color}" />
+    <Color x:Key="BorderDefaultShade012Color">#FF454F5D</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade012" Color="{DynamicResource BorderDefaultShade012Color}" />
+    <Color x:Key="SurfacePrimaryShade010Color">#FF3A2A20</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade010" Color="{DynamicResource SurfacePrimaryShade010Color}" />
+    <Color x:Key="TextSecondaryShade008Color">#FFFFB276</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade008" Color="{DynamicResource TextSecondaryShade008Color}" />
+    <Color x:Key="SurfacePrimaryShade011Color">#FF252B34</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade011" Color="{DynamicResource SurfacePrimaryShade011Color}" />
+    <Color x:Key="TextSecondaryShade009Color">#FF9098A3</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade009" Color="{DynamicResource TextSecondaryShade009Color}" />
+    <Color x:Key="BorderDefaultShade013Color">#FF343C47</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade013" Color="{DynamicResource BorderDefaultShade013Color}" />
+    <Color x:Key="TextSecondaryShade010Color">#FF858C97</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade010" Color="{DynamicResource TextSecondaryShade010Color}" />
+    <Color x:Key="TextSecondaryShade011Color">#FF727A86</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade011" Color="{DynamicResource TextSecondaryShade011Color}" />
+    <Color x:Key="BorderDefaultShade014Color">#663C444F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade014" Color="{DynamicResource BorderDefaultShade014Color}" />
+    <Color x:Key="BackgroundSecondaryShade004Color">#8C141920</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade004" Color="{DynamicResource BackgroundSecondaryShade004Color}" />
+    <Color x:Key="TextOnAccentShade001Color">#FF17100B</Color>
+    <SolidColorBrush x:Key="TextOnAccentShade001" Color="{DynamicResource TextOnAccentShade001Color}" />
+    <Color x:Key="TextOnAccentShade002Color">#FF120B07</Color>
+    <SolidColorBrush x:Key="TextOnAccentShade002" Color="{DynamicResource TextOnAccentShade002Color}" />
+    <Color x:Key="TextSecondaryShade012Color">#FFC7CBD1</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade012" Color="{DynamicResource TextSecondaryShade012Color}" />
+    <Color x:Key="TextSecondaryShade013Color">#FF8C929F</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade013" Color="{DynamicResource TextSecondaryShade013Color}" />
+    <Color x:Key="TextPrimaryShade009Color">#FFD8DBDF</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade009" Color="{DynamicResource TextPrimaryShade009Color}" />
+    <Color x:Key="ErrorShade006Color">#FFFF6B73</Color>
+    <SolidColorBrush x:Key="ErrorShade006" Color="{DynamicResource ErrorShade006Color}" />
+    <Color x:Key="TextSecondaryShade014Color">#FFB9C0CA</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade014" Color="{DynamicResource TextSecondaryShade014Color}" />
+    <Color x:Key="TextPrimaryShade010Color">#FFF1F3F6</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade010" Color="{DynamicResource TextPrimaryShade010Color}" />
+    <Color x:Key="BorderDefaultShade015Color">#FF47515E</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade015" Color="{DynamicResource BorderDefaultShade015Color}" />
+    <Color x:Key="SurfacePrimaryShade012Color">#FF2D343E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade012" Color="{DynamicResource SurfacePrimaryShade012Color}" />
+    <Color x:Key="BorderDefaultShade016Color">#FF4A5563</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade016" Color="{DynamicResource BorderDefaultShade016Color}" />
+    <Color x:Key="TextOnAccentShade003Color">#FF171C24</Color>
+    <SolidColorBrush x:Key="TextOnAccentShade003" Color="{DynamicResource TextOnAccentShade003Color}" />
+    <Color x:Key="TextSecondaryShade015Color">#FF858E9A</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade015" Color="{DynamicResource TextSecondaryShade015Color}" />
+    <Color x:Key="TextSecondaryShade016Color">#FF9FA8B3</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade016" Color="{DynamicResource TextSecondaryShade016Color}" />
+    <Color x:Key="SurfacePrimaryShade013Color">#FF20252D</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade013" Color="{DynamicResource SurfacePrimaryShade013Color}" />
+    <Color x:Key="BorderDefaultShade017Color">#FF343B47</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade017" Color="{DynamicResource BorderDefaultShade017Color}" />
+    <Color x:Key="TextSecondaryShade017Color">#FFB8C0CA</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade017" Color="{DynamicResource TextSecondaryShade017Color}" />
+    <Color x:Key="SurfacePrimaryShade014Color">#FF1D222A</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade014" Color="{DynamicResource SurfacePrimaryShade014Color}" />
+    <Color x:Key="BackgroundPrimaryShade004Color">#9C0D1117</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade004" Color="{DynamicResource BackgroundPrimaryShade004Color}" />
+    <Color x:Key="TextPrimaryShade011Color">#FFF5F5F5</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade011" Color="{DynamicResource TextPrimaryShade011Color}" />
+    <Color x:Key="TextSecondaryShade018Color">#FF808080</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade018" Color="{DynamicResource TextSecondaryShade018Color}" />
+    <Color x:Key="AccentPrimaryShade009Color">#FFFFA500</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade009" Color="{DynamicResource AccentPrimaryShade009Color}" />
+    <Color x:Key="SurfacePrimaryShade015Color">#FF191E25</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade015" Color="{DynamicResource SurfacePrimaryShade015Color}" />
+    <Color x:Key="BorderDefaultShade018Color">#FF3C444F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade018" Color="{DynamicResource BorderDefaultShade018Color}" />
+    <Color x:Key="TextPrimaryShade012Color">#FFD3D3D3</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade012" Color="{DynamicResource TextPrimaryShade012Color}" />
+    <Color x:Key="TextSecondaryShade019Color">#FFC4C9D0</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade019" Color="{DynamicResource TextSecondaryShade019Color}" />
+    <Color x:Key="AccentPrimaryShade010Color">#FFFFA578</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade010" Color="{DynamicResource AccentPrimaryShade010Color}" />
+    <Color x:Key="TextPrimaryShade013Color">#FFD0D5DC</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade013" Color="{DynamicResource TextPrimaryShade013Color}" />
+    <Color x:Key="BackgroundSecondaryShade005Color">#FF171C23</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade005" Color="{DynamicResource BackgroundSecondaryShade005Color}" />
+    <Color x:Key="AccentPrimaryShade011Color">#33FF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade011" Color="{DynamicResource AccentPrimaryShade011Color}" />
+    <Color x:Key="BackgroundPrimaryShade005Color">#A60F141B</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade005" Color="{DynamicResource BackgroundPrimaryShade005Color}" />
+    <Color x:Key="TextSecondaryShade020Color">#FF777F8B</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade020" Color="{DynamicResource TextSecondaryShade020Color}" />
+    <Color x:Key="TextSecondaryShade021Color">#FFA7ADB6</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade021" Color="{DynamicResource TextSecondaryShade021Color}" />
+    <Color x:Key="TextSecondaryShade022Color">#FF7F8792</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade022" Color="{DynamicResource TextSecondaryShade022Color}" />
+    <Color x:Key="SurfacePrimaryShade016Color">#443C444F</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade016" Color="{DynamicResource SurfacePrimaryShade016Color}" />
+    <Color x:Key="TextSecondaryShade023Color">#FF8E96A1</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade023" Color="{DynamicResource TextSecondaryShade023Color}" />
+    <Color x:Key="BackgroundSecondaryShade006Color">#7011161D</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade006" Color="{DynamicResource BackgroundSecondaryShade006Color}" />
+    <Color x:Key="BorderDefaultShade019Color">#553C444F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade019" Color="{DynamicResource BorderDefaultShade019Color}" />
+    <Color x:Key="SuccessShade001Color">#FFA8D2B0</Color>
+    <SolidColorBrush x:Key="SuccessShade001" Color="{DynamicResource SuccessShade001Color}" />
+    <Color x:Key="BackgroundSecondaryShade007Color">#FF161A21</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade007" Color="{DynamicResource BackgroundSecondaryShade007Color}" />
+    <Color x:Key="BackgroundPrimaryShade006Color">#FF050607</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade006" Color="{DynamicResource BackgroundPrimaryShade006Color}" />
+    <Color x:Key="TextPrimaryShade014Color">#FFF7F7F7</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade014" Color="{DynamicResource TextPrimaryShade014Color}" />
+    <Color x:Key="BorderDefaultShade020Color">#FF34383D</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade020" Color="{DynamicResource BorderDefaultShade020Color}" />
+    <Color x:Key="OverlayBackgroundShade001Color">#01000000</Color>
+    <SolidColorBrush x:Key="OverlayBackgroundShade001" Color="{DynamicResource OverlayBackgroundShade001Color}" />
+    <Color x:Key="OverlayBackgroundShade002Color">#FF171C24</Color>
+    <SolidColorBrush x:Key="OverlayBackgroundShade002" Color="{DynamicResource OverlayBackgroundShade002Color}" />
+    <Color x:Key="TextPrimaryShade015Color">#FFD4D8DE</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade015" Color="{DynamicResource TextPrimaryShade015Color}" />
+    <Color x:Key="SurfacePrimaryShade017Color">#A624272B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade017" Color="{DynamicResource SurfacePrimaryShade017Color}" />
+    <Color x:Key="SurfacePrimaryShade018Color">#F224272B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade018" Color="{DynamicResource SurfacePrimaryShade018Color}" />
+    <Color x:Key="BorderDefaultShade021Color">#9943484F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade021" Color="{DynamicResource BorderDefaultShade021Color}" />
+    <Color x:Key="BorderDefaultShade022Color">#AA43484F</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade022" Color="{DynamicResource BorderDefaultShade022Color}" />
+    <Color x:Key="TextPrimaryShade016Color">#FFD7DADE</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade016" Color="{DynamicResource TextPrimaryShade016Color}" />
+    <Color x:Key="SurfaceHoverShade010Color">#2EFFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade010" Color="{DynamicResource SurfaceHoverShade010Color}" />
+    <Color x:Key="SurfacePrimaryShade019Color">#664A5057</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade019" Color="{DynamicResource SurfacePrimaryShade019Color}" />
+    <Color x:Key="BackgroundPrimaryShade007Color">#17000000</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade007" Color="{DynamicResource BackgroundPrimaryShade007Color}" />
+    <Color x:Key="TextPrimaryShade017Color">#44FFFFFF</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade017" Color="{DynamicResource TextPrimaryShade017Color}" />
+    <Color x:Key="SurfaceHoverShade011Color">#FFF4F4F4</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade011" Color="{DynamicResource SurfaceHoverShade011Color}" />
+    <Color x:Key="TextSecondaryShade024Color">#FF9A9FA5</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade024" Color="{DynamicResource TextSecondaryShade024Color}" />
+    <Color x:Key="SurfacePrimaryShade020Color">#E51B1E23</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade020" Color="{DynamicResource SurfacePrimaryShade020Color}" />
+    <Color x:Key="BorderDefaultShade023Color">#664F555D</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade023" Color="{DynamicResource BorderDefaultShade023Color}" />
+    <Color x:Key="AccentPrimaryShade012Color">#CCFF9A48</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade012" Color="{DynamicResource AccentPrimaryShade012Color}" />
+    <Color x:Key="BackgroundSecondaryShade008Color">#F0181B20</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade008" Color="{DynamicResource BackgroundSecondaryShade008Color}" />
+    <Color x:Key="BorderDefaultShade024Color">#FF454A52</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade024" Color="{DynamicResource BorderDefaultShade024Color}" />
+    <Color x:Key="TextSecondaryShade025Color">#FF858B92</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade025" Color="{DynamicResource TextSecondaryShade025Color}" />
+    <Color x:Key="SurfacePrimaryShade021Color">#FF3B4047</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade021" Color="{DynamicResource SurfacePrimaryShade021Color}" />
+    <Color x:Key="SurfaceHoverShade012Color">#22FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade012" Color="{DynamicResource SurfaceHoverShade012Color}" />
+    <Color x:Key="ErrorShade007Color">#4D7625A8</Color>
+    <SolidColorBrush x:Key="ErrorShade007" Color="{DynamicResource ErrorShade007Color}" />
+    <Color x:Key="SurfacePrimaryShade022Color">#885B6572</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade022" Color="{DynamicResource SurfacePrimaryShade022Color}" />
+    <Color x:Key="ErrorShade008Color">#FFD4A1F2</Color>
+    <SolidColorBrush x:Key="ErrorShade008" Color="{DynamicResource ErrorShade008Color}" />
+    <Color x:Key="TextPrimaryShade018Color">#FFDDE2E8</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade018" Color="{DynamicResource TextPrimaryShade018Color}" />
+    <Color x:Key="ErrorShade009Color">#FFFF9A9A</Color>
+    <SolidColorBrush x:Key="ErrorShade009" Color="{DynamicResource ErrorShade009Color}" />
+    <Color x:Key="BorderDefaultShade025Color">#6634383D</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade025" Color="{DynamicResource BorderDefaultShade025Color}" />
+    <Color x:Key="TextPrimaryShade019Color">#FFF0F0F0</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade019" Color="{DynamicResource TextPrimaryShade019Color}" />
+    <Color x:Key="TextSecondaryShade026Color">#FF888D93</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade026" Color="{DynamicResource TextSecondaryShade026Color}" />
+    <Color x:Key="SurfacePrimaryShade023Color">#55343B4A</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade023" Color="{DynamicResource SurfacePrimaryShade023Color}" />
+    <Color x:Key="SurfaceHoverShade013Color">#667786A3</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade013" Color="{DynamicResource SurfaceHoverShade013Color}" />
+    <Color x:Key="BackgroundPrimaryShade008Color">#3D080A0E</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade008" Color="{DynamicResource BackgroundPrimaryShade008Color}" />
+    <Color x:Key="SurfaceHoverShade014Color">#FFF2F2F2</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade014" Color="{DynamicResource SurfaceHoverShade014Color}" />
+    <Color x:Key="TextSecondaryShade027Color">#FF777C82</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade027" Color="{DynamicResource TextSecondaryShade027Color}" />
+    <Color x:Key="SuccessShade002Color">#FF72C940</Color>
+    <SolidColorBrush x:Key="SuccessShade002" Color="{DynamicResource SuccessShade002Color}" />
+    <Color x:Key="TextOnAccentShade004Color">#FF101214</Color>
+    <SolidColorBrush x:Key="TextOnAccentShade004" Color="{DynamicResource TextOnAccentShade004Color}" />
+    <Color x:Key="SurfacePrimaryShade024Color">#96343B4A</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade024" Color="{DynamicResource SurfacePrimaryShade024Color}" />
+    <Color x:Key="SurfaceHoverShade015Color">#72FFC18D</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade015" Color="{DynamicResource SurfaceHoverShade015Color}" />
+    <Color x:Key="BackgroundPrimaryShade009Color">#E6111419</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade009" Color="{DynamicResource BackgroundPrimaryShade009Color}" />
+    <Color x:Key="BorderDefaultShade026Color">#55464B52</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade026" Color="{DynamicResource BorderDefaultShade026Color}" />
+    <Color x:Key="TextPrimaryShade020Color">#FFD9DCE1</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade020" Color="{DynamicResource TextPrimaryShade020Color}" />
+    <Color x:Key="TextSecondaryShade028Color">#FF8E949C</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade028" Color="{DynamicResource TextSecondaryShade028Color}" />
+    <Color x:Key="SurfacePrimaryShade025Color">#66737A84</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade025" Color="{DynamicResource SurfacePrimaryShade025Color}" />
+    <Color x:Key="BackgroundSecondaryShade009Color">#CC171B21</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade009" Color="{DynamicResource BackgroundSecondaryShade009Color}" />
+    <Color x:Key="OverlayBackgroundShade003Color">#E6252933</Color>
+    <SolidColorBrush x:Key="OverlayBackgroundShade003" Color="{DynamicResource OverlayBackgroundShade003Color}" />
+    <Color x:Key="BorderDefaultShade027Color">#664B515B</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade027" Color="{DynamicResource BorderDefaultShade027Color}" />
+    <Color x:Key="SurfacePrimaryShade026Color">#F0262A34</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade026" Color="{DynamicResource SurfacePrimaryShade026Color}" />
+    <Color x:Key="BorderDefaultShade028Color">#B44B515B</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade028" Color="{DynamicResource BorderDefaultShade028Color}" />
+    <Color x:Key="TextPrimaryShade021Color">#FFF2F4F7</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade021" Color="{DynamicResource TextPrimaryShade021Color}" />
+    <Color x:Key="BackgroundSecondaryShade010Color">#FF11151C</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade010" Color="{DynamicResource BackgroundSecondaryShade010Color}" />
+    <Color x:Key="AccentPrimaryShade013Color">#4DFF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade013" Color="{DynamicResource AccentPrimaryShade013Color}" />
+    <Color x:Key="AccentPrimaryShade014Color">#66FF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade014" Color="{DynamicResource AccentPrimaryShade014Color}" />
+    <Color x:Key="BorderDefaultShade029Color">#FF3E4854</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade029" Color="{DynamicResource BorderDefaultShade029Color}" />
+    <Color x:Key="SurfacePrimaryShade027Color">#FF2A313B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade027" Color="{DynamicResource SurfacePrimaryShade027Color}" />
+    <Color x:Key="BorderDefaultShade030Color">#FF454E5A</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade030" Color="{DynamicResource BorderDefaultShade030Color}" />
+    <Color x:Key="SurfaceHoverShade016Color">#FF9CA4AF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade016" Color="{DynamicResource SurfaceHoverShade016Color}" />
+    <Color x:Key="TextPrimaryShade022Color">#FFF5F6F8</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade022" Color="{DynamicResource TextPrimaryShade022Color}" />
+    <Color x:Key="SurfacePrimaryShade028Color">#D9262B34</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade028" Color="{DynamicResource SurfacePrimaryShade028Color}" />
+    <Color x:Key="AccentPrimaryShade015Color">#FFE86634</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade015" Color="{DynamicResource AccentPrimaryShade015Color}" />
+    <Color x:Key="SurfacePrimaryShade029Color">#FF563024</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade029" Color="{DynamicResource SurfacePrimaryShade029Color}" />
+    <Color x:Key="TextOnAccentShade005Color">#FF15191F</Color>
+    <SolidColorBrush x:Key="TextOnAccentShade005" Color="{DynamicResource TextOnAccentShade005Color}" />
+    <Color x:Key="AccentPrimaryShade016Color">#FFFF925D</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade016" Color="{DynamicResource AccentPrimaryShade016Color}" />
+    <Color x:Key="BorderDefaultShade031Color">#FFFFB185</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade031" Color="{DynamicResource BorderDefaultShade031Color}" />
+    <Color x:Key="SurfacePrimaryShade030Color">#FF474F5A</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade030" Color="{DynamicResource SurfacePrimaryShade030Color}" />
+    <Color x:Key="BackgroundPrimaryShade010Color">#FF0D1015</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade010" Color="{DynamicResource BackgroundPrimaryShade010Color}" />
+    <Color x:Key="BorderDefaultShade032Color">#FF303743</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade032" Color="{DynamicResource BorderDefaultShade032Color}" />
+    <Color x:Key="BorderDefaultShade033Color">#FF505966</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade033" Color="{DynamicResource BorderDefaultShade033Color}" />
+    <Color x:Key="BorderDefaultShade034Color">#FF3F4854</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade034" Color="{DynamicResource BorderDefaultShade034Color}" />
+    <Color x:Key="SurfaceHoverShade017Color">#FFB8BEC8</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade017" Color="{DynamicResource SurfaceHoverShade017Color}" />
+    <Color x:Key="BackgroundSecondaryShade011Color">#AA11151C</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade011" Color="{DynamicResource BackgroundSecondaryShade011Color}" />
+    <Color x:Key="BackgroundSecondaryShade012Color">#FF141922</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade012" Color="{DynamicResource BackgroundSecondaryShade012Color}" />
+    <Color x:Key="BorderDefaultShade035Color">#FF272D36</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade035" Color="{DynamicResource BorderDefaultShade035Color}" />
+    <Color x:Key="TextSecondaryShade029Color">#FF9CA4AF</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade029" Color="{DynamicResource TextSecondaryShade029Color}" />
+    <Color x:Key="TextSecondaryShade030Color">#FF9AA2AE</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade030" Color="{DynamicResource TextSecondaryShade030Color}" />
+    <Color x:Key="TextSecondaryShade031Color">#FF89919C</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade031" Color="{DynamicResource TextSecondaryShade031Color}" />
+    <Color x:Key="BackgroundPrimaryShade011Color">#660D1015</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade011" Color="{DynamicResource BackgroundPrimaryShade011Color}" />
+    <Color x:Key="TextPrimaryShade023Color">#FFDDE1E7</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade023" Color="{DynamicResource TextPrimaryShade023Color}" />
+    <Color x:Key="TextPrimaryShade024Color">#FFD9DDE3</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade024" Color="{DynamicResource TextPrimaryShade024Color}" />
+    <Color x:Key="TextSecondaryShade032Color">#FF8D95A1</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade032" Color="{DynamicResource TextSecondaryShade032Color}" />
+    <Color x:Key="TextSecondaryShade033Color">#FFB8C0CB</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade033" Color="{DynamicResource TextSecondaryShade033Color}" />
+    <Color x:Key="SurfacePrimaryShade031Color">#F21B2028</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade031" Color="{DynamicResource SurfacePrimaryShade031Color}" />
+    <Color x:Key="BorderDefaultShade036Color">#FFF4F5F7</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade036" Color="{DynamicResource BorderDefaultShade036Color}" />
+    <Color x:Key="SurfacePrimaryShade032Color">#FF1F252E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade032" Color="{DynamicResource SurfacePrimaryShade032Color}" />
+    <Color x:Key="SurfaceHoverShade018Color">#1CFFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade018" Color="{DynamicResource SurfaceHoverShade018Color}" />
+    <Color x:Key="TextSecondaryShade034Color">#FF56CDD2</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade034" Color="{DynamicResource TextSecondaryShade034Color}" />
+    <Color x:Key="SurfacePrimaryShade033Color">#161E2631</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade033" Color="{DynamicResource SurfacePrimaryShade033Color}" />
+    <Color x:Key="BorderDefaultShade037Color">#3B66707C</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade037" Color="{DynamicResource BorderDefaultShade037Color}" />
+    <Color x:Key="SurfacePrimaryShade034Color">#F51B2028</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade034" Color="{DynamicResource SurfacePrimaryShade034Color}" />
+    <Color x:Key="BorderDefaultShade038Color">#FF3B434E</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade038" Color="{DynamicResource BorderDefaultShade038Color}" />
+    <Color x:Key="ScrollbarShade003Color">#FFF8F9FA</Color>
+    <SolidColorBrush x:Key="ScrollbarShade003" Color="{DynamicResource ScrollbarShade003Color}" />
+    <Color x:Key="OverlayBackgroundShade004Color">#F511151C</Color>
+    <SolidColorBrush x:Key="OverlayBackgroundShade004" Color="{DynamicResource OverlayBackgroundShade004Color}" />
+    <Color x:Key="SurfacePrimaryShade035Color">#FF2B313B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade035" Color="{DynamicResource SurfacePrimaryShade035Color}" />
+    <Color x:Key="SurfacePrimaryShade036Color">#F21B1E23</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade036" Color="{DynamicResource SurfacePrimaryShade036Color}" />
+    <Color x:Key="BorderDefaultShade039Color">#FF565E68</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade039" Color="{DynamicResource BorderDefaultShade039Color}" />
+    <Color x:Key="AccentPrimaryShade017Color">#FFFFA36B</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade017" Color="{DynamicResource AccentPrimaryShade017Color}" />
+    <Color x:Key="BorderDefaultShade040Color">#D2D8DBDF</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade040" Color="{DynamicResource BorderDefaultShade040Color}" />
+    <Color x:Key="AccentPrimaryShade018Color">#16FF8A42</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade018" Color="{DynamicResource AccentPrimaryShade018Color}" />
+    <Color x:Key="AccentPrimaryShade019Color">#30FF8A42</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade019" Color="{DynamicResource AccentPrimaryShade019Color}" />
+    <Color x:Key="TextSecondaryShade035Color">#FF8F98A4</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade035" Color="{DynamicResource TextSecondaryShade035Color}" />
+    <Color x:Key="BorderDefaultShade041Color">#FF171C24</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade041" Color="{DynamicResource BorderDefaultShade041Color}" />
+    <Color x:Key="SurfaceHoverShade019Color">#FFBEC4CC</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade019" Color="{DynamicResource SurfaceHoverShade019Color}" />
+    <Color x:Key="TextSecondaryShade036Color">#FFAEB5BF</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade036" Color="{DynamicResource TextSecondaryShade036Color}" />
+    <Color x:Key="SurfacePrimaryShade037Color">#E21F252E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade037" Color="{DynamicResource SurfacePrimaryShade037Color}" />
+    <Color x:Key="SurfaceHoverShade020Color">#FF979EAA</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade020" Color="{DynamicResource SurfaceHoverShade020Color}" />
+    <Color x:Key="BackgroundPrimaryShade012Color">#F40C0F14</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade012" Color="{DynamicResource BackgroundPrimaryShade012Color}" />
+    <Color x:Key="BorderDefaultShade042Color">#FF3F4752</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade042" Color="{DynamicResource BorderDefaultShade042Color}" />
+    <Color x:Key="OverlayBackgroundShade005Color">#FF2B3038</Color>
+    <SolidColorBrush x:Key="OverlayBackgroundShade005" Color="{DynamicResource OverlayBackgroundShade005Color}" />
+    <Color x:Key="TextSecondaryShade037Color">#FFA6AFBB</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade037" Color="{DynamicResource TextSecondaryShade037Color}" />
+    <Color x:Key="SurfaceHoverShade021Color">#FFFFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade021" Color="{DynamicResource SurfaceHoverShade021Color}" />
+    <Color x:Key="SurfacePrimaryShade038Color">#FFFF0000</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade038" Color="{DynamicResource SurfacePrimaryShade038Color}" />
+    <Color x:Key="SurfaceHoverShade022Color">#FF25F4EE</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade022" Color="{DynamicResource SurfaceHoverShade022Color}" />
+    <Color x:Key="ErrorShade010Color">#FFFE2C55</Color>
+    <SolidColorBrush x:Key="ErrorShade010" Color="{DynamicResource ErrorShade010Color}" />
+    <Color x:Key="SurfacePrimaryShade039Color">#FF191F28</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade039" Color="{DynamicResource SurfacePrimaryShade039Color}" />
+    <Color x:Key="BorderDefaultShade043Color">#FF313944</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade043" Color="{DynamicResource BorderDefaultShade043Color}" />
+    <Color x:Key="SurfacePrimaryShade040Color">#FF6E3A28</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade040" Color="{DynamicResource SurfacePrimaryShade040Color}" />
+    <Color x:Key="TextSecondaryShade038Color">#FFBEC4CC</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade038" Color="{DynamicResource TextSecondaryShade038Color}" />
+    <Color x:Key="ErrorShade011Color">#FFFF5C5C</Color>
+    <SolidColorBrush x:Key="ErrorShade011" Color="{DynamicResource ErrorShade011Color}" />
+    <Color x:Key="TextPrimaryShade025Color">#FFF3F4F6</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade025" Color="{DynamicResource TextPrimaryShade025Color}" />
+    <Color x:Key="BackgroundSecondaryShade013Color">#FF171A1F</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade013" Color="{DynamicResource BackgroundSecondaryShade013Color}" />
+    <Color x:Key="BorderDefaultShade044Color">#FF343A43</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade044" Color="{DynamicResource BorderDefaultShade044Color}" />
+    <Color x:Key="SurfacePrimaryShade041Color">#FF24282E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade041" Color="{DynamicResource SurfacePrimaryShade041Color}" />
+    <Color x:Key="TextSecondaryShade039Color">#FFB8BDC5</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade039" Color="{DynamicResource TextSecondaryShade039Color}" />
+    <Color x:Key="SurfacePrimaryShade042Color">#FF2B3037</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade042" Color="{DynamicResource SurfacePrimaryShade042Color}" />
+    <Color x:Key="BackgroundPrimaryShade013Color">#FF111419</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade013" Color="{DynamicResource BackgroundPrimaryShade013Color}" />
+    <Color x:Key="BorderDefaultShade045Color">#FF3A4049</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade045" Color="{DynamicResource BorderDefaultShade045Color}" />
+    <Color x:Key="BorderDefaultShade046Color">#5AFFFFFF</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade046" Color="{DynamicResource BorderDefaultShade046Color}" />
+    <Color x:Key="ScrollbarShade004Color">#66090D12</Color>
+    <SolidColorBrush x:Key="ScrollbarShade004" Color="{DynamicResource ScrollbarShade004Color}" />
+    <Color x:Key="SurfacePrimaryShade043Color">#FF2A3039</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade043" Color="{DynamicResource SurfacePrimaryShade043Color}" />
+    <Color x:Key="BorderDefaultShade047Color">#FF46505D</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade047" Color="{DynamicResource BorderDefaultShade047Color}" />
+    <Color x:Key="TextSecondaryShade040Color">#FF87909B</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade040" Color="{DynamicResource TextSecondaryShade040Color}" />
+    <Color x:Key="BackgroundPrimaryShade014Color">#FF0D1117</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade014" Color="{DynamicResource BackgroundPrimaryShade014Color}" />
+    <Color x:Key="ErrorShade012Color">#FFFF8A8A</Color>
+    <SolidColorBrush x:Key="ErrorShade012" Color="{DynamicResource ErrorShade012Color}" />
+    <Color x:Key="TextSecondaryShade041Color">#FF9DA4AE</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade041" Color="{DynamicResource TextSecondaryShade041Color}" />
+    <Color x:Key="CardBackgroundShade001Color">#9C0D1117</Color>
+    <SolidColorBrush x:Key="CardBackgroundShade001" Color="{DynamicResource CardBackgroundShade001Color}" />
+    <Color x:Key="SurfacePrimaryShade044Color">#543C444F</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade044" Color="{DynamicResource SurfacePrimaryShade044Color}" />
+    <Color x:Key="ScrollbarShade005Color">#FF0C1016</Color>
+    <SolidColorBrush x:Key="ScrollbarShade005" Color="{DynamicResource ScrollbarShade005Color}" />
+    <Color x:Key="BackgroundPrimaryShade015Color">#FF080B10</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade015" Color="{DynamicResource BackgroundPrimaryShade015Color}" />
+    <Color x:Key="BackgroundSecondaryShade014Color">#82171C24</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade014" Color="{DynamicResource BackgroundSecondaryShade014Color}" />
+    <Color x:Key="BorderDefaultShade048Color">#663D4550</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade048" Color="{DynamicResource BorderDefaultShade048Color}" />
+    <Color x:Key="SurfacePrimaryShade045Color">#66351F18</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade045" Color="{DynamicResource SurfacePrimaryShade045Color}" />
+    <Color x:Key="TextSecondaryShade042Color">#FFFFAF82</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade042" Color="{DynamicResource TextSecondaryShade042Color}" />
+    <Color x:Key="BorderDefaultShade049Color">#FF353E4A</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade049" Color="{DynamicResource BorderDefaultShade049Color}" />
+    <Color x:Key="BackgroundSecondaryShade015Color">#FF101A2B</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade015" Color="{DynamicResource BackgroundSecondaryShade015Color}" />
+    <Color x:Key="SurfacePrimaryShade046Color">#FF172B38</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade046" Color="{DynamicResource SurfacePrimaryShade046Color}" />
+    <Color x:Key="BackgroundPrimaryShade016Color">#FF090B10</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade016" Color="{DynamicResource BackgroundPrimaryShade016Color}" />
+    <Color x:Key="SurfaceHoverShade023Color">#142FC4FF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade023" Color="{DynamicResource SurfaceHoverShade023Color}" />
+    <Color x:Key="BackgroundPrimaryShade017Color">#B20B111A</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade017" Color="{DynamicResource BackgroundPrimaryShade017Color}" />
+    <Color x:Key="TextPrimaryShade026Color">#A8CAD0D8</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade026" Color="{DynamicResource TextPrimaryShade026Color}" />
+    <Color x:Key="BackgroundPrimaryShade018Color">#B8000000</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade018" Color="{DynamicResource BackgroundPrimaryShade018Color}" />
+    <Color x:Key="TextSecondaryShade043Color">#FFADB4BE</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade043" Color="{DynamicResource TextSecondaryShade043Color}" />
+    <Color x:Key="ErrorShade013Color">#FFFF7B86</Color>
+    <SolidColorBrush x:Key="ErrorShade013" Color="{DynamicResource ErrorShade013Color}" />
+    <Color x:Key="BorderDefaultShade050Color">#FF3D4652</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade050" Color="{DynamicResource BorderDefaultShade050Color}" />
+    <Color x:Key="SurfaceHoverShade024Color">#FFF4F5F7</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade024" Color="{DynamicResource SurfaceHoverShade024Color}" />
+    <Color x:Key="AccentPrimaryShade020Color">#48FF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade020" Color="{DynamicResource AccentPrimaryShade020Color}" />
+    <Color x:Key="SurfacePrimaryShade047Color">#221F252E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade047" Color="{DynamicResource SurfacePrimaryShade047Color}" />
+    <Color x:Key="TextSecondaryShade044Color">#FF555D68</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade044" Color="{DynamicResource TextSecondaryShade044Color}" />
+    <Color x:Key="TextSecondaryShade045Color">#FF929AA5</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade045" Color="{DynamicResource TextSecondaryShade045Color}" />
+    <Color x:Key="BorderDefaultShade051Color">#FF3C4551</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade051" Color="{DynamicResource BorderDefaultShade051Color}" />
+    <Color x:Key="AccentPrimaryShade021Color">#FFFFA06A</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade021" Color="{DynamicResource AccentPrimaryShade021Color}" />
+    <Color x:Key="AccentPrimaryShade022Color">#FFFF4500</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade022" Color="{DynamicResource AccentPrimaryShade022Color}" />
+    <Color x:Key="TextPrimaryShade027Color">#FFEBEEF2</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade027" Color="{DynamicResource TextPrimaryShade027Color}" />
+    <Color x:Key="TextSecondaryShade046Color">#FFB1B9C4</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade046" Color="{DynamicResource TextSecondaryShade046Color}" />
+    <Color x:Key="SurfacePrimaryShade048Color">#FF212833</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade048" Color="{DynamicResource SurfacePrimaryShade048Color}" />
+    <Color x:Key="SurfacePrimaryShade049Color">#FF2B323E</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade049" Color="{DynamicResource SurfacePrimaryShade049Color}" />
+    <Color x:Key="BorderDefaultShade052Color">#FF434E5C</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade052" Color="{DynamicResource BorderDefaultShade052Color}" />
+    <Color x:Key="ScrollbarShade006Color">#FF202630</Color>
+    <SolidColorBrush x:Key="ScrollbarShade006" Color="{DynamicResource ScrollbarShade006Color}" />
+    <Color x:Key="AccentPrimaryShade023Color">#FFFFA15B</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade023" Color="{DynamicResource AccentPrimaryShade023Color}" />
+    <Color x:Key="SurfacePrimaryShade050Color">#FF4A3023</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade050" Color="{DynamicResource SurfacePrimaryShade050Color}" />
+    <Color x:Key="TextSecondaryShade047Color">#FFFFB27A</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade047" Color="{DynamicResource TextSecondaryShade047Color}" />
+    <Color x:Key="BorderDefaultShade053Color">#FF343D49</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade053" Color="{DynamicResource BorderDefaultShade053Color}" />
+    <Color x:Key="TextSecondaryShade048Color">#FF9DA6B2</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade048" Color="{DynamicResource TextSecondaryShade048Color}" />
+    <Color x:Key="TextSecondaryShade049Color">#FFB7BEC8</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade049" Color="{DynamicResource TextSecondaryShade049Color}" />
+    <Color x:Key="TextPrimaryShade028Color">#FFD2D6DC</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade028" Color="{DynamicResource TextPrimaryShade028Color}" />
+    <Color x:Key="AccentPrimaryShade024Color">#23FF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimaryShade024" Color="{DynamicResource AccentPrimaryShade024Color}" />
+    <Color x:Key="BackgroundPrimaryShade019Color">#260D1117</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade019" Color="{DynamicResource BackgroundPrimaryShade019Color}" />
+    <Color x:Key="TextPrimaryShade029Color">#FFE3E5E8</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade029" Color="{DynamicResource TextPrimaryShade029Color}" />
+    <Color x:Key="SurfaceHoverShade025Color">#5CFFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceHoverShade025" Color="{DynamicResource SurfaceHoverShade025Color}" />
+    <Color x:Key="BackgroundPrimaryShade020Color">#8C0D1117</Color>
+    <SolidColorBrush x:Key="BackgroundPrimaryShade020" Color="{DynamicResource BackgroundPrimaryShade020Color}" />
+    <Color x:Key="TextSecondaryShade050Color">#FFC5CAD1</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade050" Color="{DynamicResource TextSecondaryShade050Color}" />
+    <Color x:Key="SurfacePrimaryShade051Color">#6624272B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade051" Color="{DynamicResource SurfacePrimaryShade051Color}" />
+    <Color x:Key="BackgroundSecondaryShade016Color">#FF151920</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade016" Color="{DynamicResource BackgroundSecondaryShade016Color}" />
+    <Color x:Key="SurfacePrimaryShade052Color">#FF1F242D</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade052" Color="{DynamicResource SurfacePrimaryShade052Color}" />
+    <Color x:Key="SurfacePrimaryShade053Color">#FF252A33</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade053" Color="{DynamicResource SurfacePrimaryShade053Color}" />
+    <Color x:Key="SurfacePrimaryShade054Color">#FF1B1F27</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade054" Color="{DynamicResource SurfacePrimaryShade054Color}" />
+    <Color x:Key="BorderDefaultShade054Color">#FF424B56</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade054" Color="{DynamicResource BorderDefaultShade054Color}" />
+    <Color x:Key="BorderDefaultShade055Color">#FF353D48</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade055" Color="{DynamicResource BorderDefaultShade055Color}" />
+    <Color x:Key="TextPrimaryShade030Color">#FFCDD2D9</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade030" Color="{DynamicResource TextPrimaryShade030Color}" />
+    <Color x:Key="SurfacePrimaryShade055Color">#FF303843</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade055" Color="{DynamicResource SurfacePrimaryShade055Color}" />
+    <Color x:Key="TextSecondaryShade051Color">#FFADB5C0</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade051" Color="{DynamicResource TextSecondaryShade051Color}" />
+    <Color x:Key="ErrorShade014Color">#FFFF9292</Color>
+    <SolidColorBrush x:Key="ErrorShade014" Color="{DynamicResource ErrorShade014Color}" />
+    <Color x:Key="TextSecondaryShade052Color">#FF88919C</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade052" Color="{DynamicResource TextSecondaryShade052Color}" />
+    <Color x:Key="TextSecondaryShade053Color">#FFA5ADB7</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade053" Color="{DynamicResource TextSecondaryShade053Color}" />
+    <Color x:Key="BackgroundSecondaryShade017Color">#C2151920</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade017" Color="{DynamicResource BackgroundSecondaryShade017Color}" />
+    <Color x:Key="TextPrimaryShade031Color">#FFD6D9DE</Color>
+    <SolidColorBrush x:Key="TextPrimaryShade031" Color="{DynamicResource TextPrimaryShade031Color}" />
+    <Color x:Key="SurfacePrimaryShade056Color">#FF282E37</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade056" Color="{DynamicResource SurfacePrimaryShade056Color}" />
+    <Color x:Key="BorderDefaultShade056Color">#FF56606B</Color>
+    <SolidColorBrush x:Key="BorderDefaultShade056" Color="{DynamicResource BorderDefaultShade056Color}" />
+    <Color x:Key="SurfacePrimaryShade057Color">#FF22262D</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade057" Color="{DynamicResource SurfacePrimaryShade057Color}" />
+    <Color x:Key="BackgroundSecondaryShade018Color">#FF181B21</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade018" Color="{DynamicResource BackgroundSecondaryShade018Color}" />
+    <Color x:Key="SurfacePrimaryShade058Color">#FF1C2027</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade058" Color="{DynamicResource SurfacePrimaryShade058Color}" />
+    <Color x:Key="SurfacePrimaryShade059Color">#FF2C313B</Color>
+    <SolidColorBrush x:Key="SurfacePrimaryShade059" Color="{DynamicResource SurfacePrimaryShade059Color}" />
+    <Color x:Key="TextSecondaryShade054Color">#FFA9A9A9</Color>
+    <SolidColorBrush x:Key="TextSecondaryShade054" Color="{DynamicResource TextSecondaryShade054Color}" />
+    <Color x:Key="BackgroundSecondaryShade019Color">#FF141920</Color>
+    <SolidColorBrush x:Key="BackgroundSecondaryShade019" Color="{DynamicResource BackgroundSecondaryShade019Color}" />
+    <Color x:Key="FuseOrangeShade001Color">#D0FF9A48</Color>
+    <SolidColorBrush x:Key="FuseOrangeShade001" Color="{DynamicResource FuseOrangeShade001Color}" />
+    <Color x:Key="TextOnAccentShade006Color">#5A000000</Color>
+    <SolidColorBrush x:Key="TextOnAccentShade006" Color="{DynamicResource TextOnAccentShade006Color}" />
+    <Color x:Key="AccentPrimaryColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="AccentPrimary" Color="{DynamicResource AccentPrimaryColor}" />
+    <Color x:Key="AccentForegroundColor">#FFFF7A45</Color>
+    <SolidColorBrush x:Key="AccentForeground" Color="{DynamicResource AccentForegroundColor}" />
+    <Color x:Key="BackgroundPrimaryColor">#FF11151C</Color>
+    <SolidColorBrush x:Key="BackgroundPrimary" Color="{DynamicResource BackgroundPrimaryColor}" />
+    <Color x:Key="BackgroundSecondaryColor">#FF171C24</Color>
+    <SolidColorBrush x:Key="BackgroundSecondary" Color="{DynamicResource BackgroundSecondaryColor}" />
+    <Color x:Key="BorderDefaultColor">#FF282E38</Color>
+    <SolidColorBrush x:Key="BorderDefault" Color="{DynamicResource BorderDefaultColor}" />
+    <Color x:Key="CardBackgroundColor">#FF171C24</Color>
+    <SolidColorBrush x:Key="CardBackground" Color="{DynamicResource CardBackgroundColor}" />
+    <Color x:Key="ErrorColor">#FFFF6B73</Color>
+    <SolidColorBrush x:Key="Error" Color="{DynamicResource ErrorColor}" />
+    <Color x:Key="FuseOrangeColor">#FFFF9A48</Color>
+    <SolidColorBrush x:Key="FuseOrange" Color="{DynamicResource FuseOrangeColor}" />
+    <Color x:Key="OverlayBackgroundColor">#F2171C24</Color>
+    <SolidColorBrush x:Key="OverlayBackground" Color="{DynamicResource OverlayBackgroundColor}" />
+    <Color x:Key="SuccessColor">#FF8CD89B</Color>
+    <SolidColorBrush x:Key="Success" Color="{DynamicResource SuccessColor}" />
+    <Color x:Key="SurfaceHoverColor">#FF3A414C</Color>
+    <SolidColorBrush x:Key="SurfaceHover" Color="{DynamicResource SurfaceHoverColor}" />
+    <Color x:Key="SurfacePrimaryColor">#FF242A33</Color>
+    <SolidColorBrush x:Key="SurfacePrimary" Color="{DynamicResource SurfacePrimaryColor}" />
+    <Color x:Key="TextDisabledColor">#FF777E89</Color>
+    <SolidColorBrush x:Key="TextDisabled" Color="{DynamicResource TextDisabledColor}" />
+    <Color x:Key="TextOnAccentColor">#FF171C24</Color>
+    <SolidColorBrush x:Key="TextOnAccent" Color="{DynamicResource TextOnAccentColor}" />
+    <Color x:Key="TextOnImageColor">#FFF4F5F7</Color>
+    <SolidColorBrush x:Key="TextOnImage" Color="{DynamicResource TextOnImageColor}" />
+    <Color x:Key="TextPrimaryColor">#FFF4F5F7</Color>
+    <SolidColorBrush x:Key="TextPrimary" Color="{DynamicResource TextPrimaryColor}" />
+    <Color x:Key="TextSecondaryColor">#FF8C929F</Color>
+    <SolidColorBrush x:Key="TextSecondary" Color="{DynamicResource TextSecondaryColor}" />
+    <Color x:Key="WarningColor">#FFFFC267</Color>
+    <SolidColorBrush x:Key="Warning" Color="{DynamicResource WarningColor}" />
+    <CornerRadius x:Key="CornerShape001">16</CornerRadius>
+    <CornerRadius x:Key="CornerShape002">9</CornerRadius>
+    <CornerRadius x:Key="CornerShape003">5</CornerRadius>
+    <CornerRadius x:Key="CornerShape004">7</CornerRadius>
+    <CornerRadius x:Key="CornerShape005">8</CornerRadius>
+    <CornerRadius x:Key="CornerShape006">12</CornerRadius>
+    <CornerRadius x:Key="CornerShape007">6</CornerRadius>
+    <CornerRadius x:Key="CornerShape008">10</CornerRadius>
+    <CornerRadius x:Key="CornerShape009">2</CornerRadius>
+    <CornerRadius x:Key="CornerShape010">11,11,0,0</CornerRadius>
+    <CornerRadius x:Key="CornerShape011">0,0,11,11</CornerRadius>
+    <CornerRadius x:Key="CornerShape012">0,0,6,6</CornerRadius>
+    <CornerRadius x:Key="CornerShape013">4</CornerRadius>
+    <CornerRadius x:Key="CornerShape014">18</CornerRadius>
+    <CornerRadius x:Key="CornerShape015">1</CornerRadius>
+    <CornerRadius x:Key="CornerShape016">13</CornerRadius>
+    <CornerRadius x:Key="CornerShape017">0</CornerRadius>
+    <CornerRadius x:Key="CornerShape018">3</CornerRadius>
+    <CornerRadius x:Key="CornerShape019">1.5</CornerRadius>
+    <sys:Double x:Key="ThemeBackdropOpacity">1</sys:Double>
+    <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+    <Thickness x:Key="ThemeCardBorderThickness">1</Thickness>
+    <Color x:Key="IconPrimaryShade001Color">#FFF8F9FA</Color>
+    <SolidColorBrush x:Key="IconPrimaryShade001" Color="{DynamicResource IconPrimaryShade001Color}" />
+    <Color x:Key="IconPrimaryShade002Color">#FFF2F2F2</Color>
+    <SolidColorBrush x:Key="IconPrimaryShade002" Color="{DynamicResource IconPrimaryShade002Color}" />
+    <Color x:Key="IconPrimaryShade003Color">#FF9CA4AF</Color>
+    <SolidColorBrush x:Key="IconPrimaryShade003" Color="{DynamicResource IconPrimaryShade003Color}" />
+    <Color x:Key="IconPrimaryShade004Color">#FFB8BEC8</Color>
+    <SolidColorBrush x:Key="IconPrimaryShade004" Color="{DynamicResource IconPrimaryShade004Color}" />
+    <Color x:Key="IconPrimaryShade005Color">#142FC4FF</Color>
+    <SolidColorBrush x:Key="IconPrimaryShade005" Color="{DynamicResource IconPrimaryShade005Color}" />
+</ResourceDictionary>

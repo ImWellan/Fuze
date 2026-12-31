@@ -1,0 +1,194 @@
+<!-- Original Fuze contributions: Copyright © 2026 ImWeLLaN.
+     GPL-3.0-or-later. See LICENSE.txt and ATTRIBUTION.txt for section 7 terms. -->
+<UserControl x:Class="FusePlayer.Controls.AboutFuzeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:secondary="clr-namespace:FusePlayer.Services">
+    <UserControl.Resources>
+        <Style x:Key="AboutCard" TargetType="Border">
+            <Setter Property="Margin" Value="0,10,0,0" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Background" Value="{DynamicResource SurfacePrimaryShade002}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade002}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CornerShape002}" />
+        </Style>
+        <Style x:Key="AboutCardTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="AboutTechnicalText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,5,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade002}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <StackPanel Orientation="Horizontal">
+            <Border Width="72" Height="72"
+                    Background="{DynamicResource SurfacePrimaryShade001}"
+                    BorderBrush="{DynamicResource BorderDefaultShade001}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource CornerShape001}"
+                    Padding="12">
+                <Image Source="/Fuze;component/Assets/FuseLogo.png"
+                       Stretch="Uniform" SnapsToDevicePixels="True"
+                       IsHitTestVisible="False" AutomationProperties.Name="Fuze" />
+            </Border>
+            <StackPanel Margin="17,2,0,0" VerticalAlignment="Center">
+                <TextBlock Foreground="{DynamicResource TextPrimaryShade001}"
+                           FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="Fuze" /><Run x:Name="VersionText" Foreground="{DynamicResource IconAccentBrush}" /></TextBlock>
+                <TextBlock Text="{secondary:LocalizedKey About.Copyright}"
+                           Foreground="{DynamicResource TextSecondaryShade001}"
+                           FontSize="12"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <Border Style="{StaticResource AboutCard}" Margin="0,16,0,0">
+            <StackPanel>
+                <TextBlock Text="Mises à jour de Fuze Windows" Style="{StaticResource AboutCardTitle}" />
+                <TextBlock x:Name="UpdateStatus" Margin="0,7,0,0"
+                           Text="Vérifiez les versions stables publiées par ImWeLLaN."
+                           AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource TextPrimaryShade002}"
+                           FontSize="12.5" TextWrapping="Wrap" />
+                <TextBlock Margin="0,5,0,0"
+                           Text="{secondary:LocalizedKey About.UpdateSource}"
+                           Foreground="{DynamicResource TextSecondaryShade001}"
+                           FontSize="11.5" TextWrapping="Wrap" />
+                <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="CheckUpdateButton" Content="Vérifier les mises à jour"
+                            Style="{StaticResource TextButton}" Click="CheckUpdates_OnClick" />
+                    <Button x:Name="DownloadUpdateButton" Content="Télécharger le programme d’installation"
+                            Margin="6,0,0,0" Visibility="Collapsed"
+                            Style="{StaticResource TextButton}" Click="DownloadUpdate_OnClick" />
+                    <Button x:Name="OpenSetupButton" Content="Ouvrir le programme d’installation"
+                            Margin="6,0,0,0" Visibility="Collapsed"
+                            Style="{StaticResource TextButton}" Click="OpenSetup_OnClick" />
+                    <Button x:Name="CancelUpdateButton" Content="Annuler"
+                            Margin="6,0,0,0" Visibility="Collapsed"
+                            Style="{StaticResource TextButton}" Click="CancelUpdate_OnClick" />
+                </WrapPanel>
+                <TextBlock Margin="0,9,0,0" FontSize="12.5" TextWrapping="Wrap">
+                    <Hyperlink NavigateUri="https://github.com/ImWellan/Fuze/releases"
+                               RequestNavigate="UpdateLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}"><Run Text="Versions sur GitHub" /></Hyperlink>
+                    <Run Text="  ·  " />
+                    <Hyperlink NavigateUri="https://imwellan.com/projets/fuze-windows/"
+                               RequestNavigate="UpdateLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}"><Run Text="Téléchargements sur imwellan.com" /></Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource AboutCard}">
+            <StackPanel>
+                <TextBlock Text="Projet et contact" Style="{StaticResource AboutCardTitle}" />
+                <TextBlock Margin="0,7,0,0" Foreground="{DynamicResource TextPrimaryShade002}"
+                           FontSize="12.5" TextWrapping="Wrap">
+                    <Run Text="Site web : " /><Hyperlink NavigateUri="https://imwellan.com/"
+                               RequestNavigate="ProjectLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}">imwellan.com</Hyperlink>
+                </TextBlock>
+                <TextBlock Margin="0,5,0,0" Foreground="{DynamicResource TextPrimaryShade002}"
+                           FontSize="12.5" TextWrapping="Wrap">
+                    <Run Text="Courriel : " /><Hyperlink NavigateUri="mailto:imwellan@hotmail.com"
+                               RequestNavigate="ProjectLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}">imwellan@hotmail.com</Hyperlink>
+                </TextBlock>
+                <TextBlock Margin="0,5,0,0" Foreground="{DynamicResource TextPrimaryShade002}"
+                           FontSize="12.5" TextWrapping="Wrap">
+                    <Run Text="Code source : " /><Hyperlink NavigateUri="https://github.com/ImWellan/Fuze"
+                               RequestNavigate="ProjectLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}">github.com/ImWellan/Fuze</Hyperlink>
+                </TextBlock>
+                <TextBlock Margin="0,5,0,0" Foreground="{DynamicResource TextPrimaryShade002}"
+                           FontSize="12.5" TextWrapping="Wrap">
+                    <Run Text="Signaler un problème : " /><Hyperlink NavigateUri="https://github.com/ImWellan/Fuze/issues"
+                               RequestNavigate="ProjectLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}">GitHub Issues</Hyperlink>
+                </TextBlock>
+                <TextBlock x:Name="ContactLinkStatus" Margin="0,8,0,0"
+                           Text="Impossible d’ouvrir ce lien. L’adresse est affichée ci-dessus."
+                           Foreground="{DynamicResource TextSecondaryShade001}"
+                           FontSize="11.5" TextWrapping="Wrap" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource AboutCard}">
+            <StackPanel>
+                <TextBlock Text="{secondary:LocalizedKey About.Technical}" Style="{StaticResource AboutCardTitle}" />
+                <Grid Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{secondary:LocalizedKey About.Distribution}" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" x:Name="DistributionText" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="1" Text="{secondary:LocalizedKey About.OperatingSystem}" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" x:Name="OperatingSystemText" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="2" Text="{secondary:LocalizedKey About.Runtime}" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" x:Name="RuntimeText" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="3" Text="{secondary:LocalizedKey About.MediaEngine}" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="libmpv (libmpv-2.dll)" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="4" Text="{secondary:LocalizedKey About.Catalogue}" Style="{StaticResource AboutTechnicalText}" />
+                    <TextBlock Grid.Row="4" Grid.Column="2" Text="SQLite" Style="{StaticResource AboutTechnicalText}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource AboutCard}">
+            <StackPanel>
+                <TextBlock Text="TMDB" Style="{StaticResource AboutCardTitle}" />
+                <Image Source="/Fuze;component/Assets/Tmdb/tmdb-blue-square.png" Width="46"
+                       Stretch="Uniform" HorizontalAlignment="Left" Margin="0,7,0,0"
+                       AutomationProperties.Name="The Movie Database (TMDB)" />
+                <TextBlock Margin="0,8,0,0"
+                           Text="This product uses the TMDB API but is not endorsed or certified by TMDB."
+                           Foreground="{DynamicResource TextSecondaryShade001}"
+                           FontSize="11.5"
+                           TextWrapping="Wrap" />
+                <TextBlock Margin="0,5,0,0" FontSize="11.5">
+                    <Hyperlink NavigateUri="https://www.themoviedb.org/" RequestNavigate="ProjectLink_OnRequestNavigate"
+                               Foreground="{DynamicResource IconAccentBrush}">The Movie Database</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource AboutCard}">
+            <StackPanel>
+                <TextBlock Text="{secondary:LocalizedKey About.Licenses}" Style="{StaticResource AboutCardTitle}" />
+                <TextBlock Margin="0,7,0,0"
+                           Text="{secondary:LocalizedKey About.FuzeLicense}"
+                           Foreground="{DynamicResource TextPrimaryShade002}" FontSize="11.8" TextWrapping="Wrap" />
+                <TextBlock Margin="0,5,0,0"
+                           Text="{secondary:LocalizedKey About.LibmpvLicense}"
+                           Foreground="{DynamicResource TextPrimaryShade002}" FontSize="11.8" TextWrapping="Wrap" />
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="{secondary:LocalizedKey About.OpenGpl}" Tag="gpl" Margin="0,0,6,4"
+                            Style="{StaticResource TextButton}" Click="OpenLegalFile_OnClick" />
+                    <Button Content="{secondary:LocalizedKey About.OpenAttribution}" Tag="attribution" Margin="0,0,6,4"
+                            Style="{StaticResource TextButton}" Click="OpenLegalFile_OnClick" />
+                    <Button Content="{secondary:LocalizedKey About.OpenThirdParty}" Tag="third-party" Margin="0,0,0,4"
+                            Style="{StaticResource TextButton}" Click="OpenLegalFile_OnClick" />
+                </WrapPanel>
+                <TextBlock x:Name="LegalFileStatus" Text="{secondary:LocalizedKey About.LegalFileUnavailable}"
+                           Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryShade001}"
+                           AutomationProperties.LiveSetting="Polite" FontSize="11.5"
+                           TextWrapping="Wrap" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+</UserControl>

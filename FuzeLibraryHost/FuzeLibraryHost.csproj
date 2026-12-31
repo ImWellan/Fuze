@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FuzeLibrary</AssemblyName>
+    <RootNamespace>FuzeLibrary</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Services\FuzeCatalogDatabase.cs"
+             Link="Services\FuzeCatalogDatabase.cs" />
+    <Compile Include="..\Services\LibraryIndexStore.cs"
+             Link="Services\LibraryIndexStore.cs" />
+    <Compile Include="..\Services\MediaIdentityService.cs"
+             Link="Services\MediaIdentityService.cs" />
+    <Compile Include="..\Services\MediaFileFingerprint.cs"
+             Link="Services\MediaFileFingerprint.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.cs"
+             Link="Services\BackgroundTaskScheduler.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Playback.cs"
+             Link="Services\BackgroundTaskScheduler.Playback.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Recovery.cs"
+             Link="Services\BackgroundTaskScheduler.Recovery.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Opportunistic.cs" Link="Services\BackgroundTaskScheduler.Opportunistic.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Tasks.cs"
+             Link="Services\BackgroundTaskScheduler.Tasks.cs" />
+    <Compile Include="..\Services\BackgroundTaskElementResolver.cs"
+             Link="Services\BackgroundTaskElementResolver.cs" />
+    <Compile Include="..\Services\FuzeStoragePaths.cs"
+             Link="Services\FuzeStoragePaths.cs" />
+    <Compile Include="..\Services\StorageRootService.cs"
+             Link="Services\StorageRootService.cs" />
+    <Compile Include="..\Services\CacheProfileService.cs"
+             Link="Services\CacheProfileService.cs" />
+    <Compile Include="..\Services\CacheQuotaService.cs"
+             Link="Services\CacheQuotaService.cs" />
+    <Compile Include="..\FuzeLibrary\MediaLibraryData.cs"
+             Link="Models\MediaLibraryData.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+  </ItemGroup>
+</Project>

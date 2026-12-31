@@ -1,0 +1,163 @@
+<Window x:Class="FusePlayer.DuplicateAssistantDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Assistant de détection des doublons"
+        Width="1080" Height="750" MinWidth="760" MinHeight="540"
+ ResizeMode="CanResize"
+        WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="HealthBackButton" Width="36" Height="32" Margin="8,0,0,0"
+                            Style="{StaticResource TextButton}" Visibility="Collapsed"
+                            Content="←" ToolTip="Retour au Centre de santé" Click="HealthBack_OnClick" />
+                    <TextBlock Grid.Column="1" Text="{secondary:LocalizedKey Library.Duplicates.Heading}"
+                               Margin="18,0,8,0"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="2" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Fermer"
+                            Click="Close_OnClick" />
+                </Grid>
+            </Border>
+            <Grid Grid.Row="1" Margin="22,18,22,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Correspondances détectées"
+                               Foreground="{DynamicResource TextPrimaryShade001}" FontSize="21"
+                               FontWeight="SemiBold" />
+                    <TextBlock x:Name="SummaryText" Margin="0,6,0,0"
+                               Foreground="{DynamicResource IconAccentBrush}" FontSize="13" />
+                    <TextBlock x:Name="ProgressText" Margin="0,5,0,0"
+                               Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.5"
+                               Text="{secondary:LocalizedKey Library.Duplicates.WaitingForScan}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Button x:Name="QuickScanButton" Content="{secondary:LocalizedKey Library.Duplicates.QuickScan}"
+                            Height="36" Padding="13,0" Margin="0,0,8,0"
+                            Style="{StaticResource TextButton}"
+                            Click="QuickScan_OnClick" />
+                    <Button x:Name="DeepScanButton" Content="Vérifier les fichiers"
+                            Height="36" Padding="13,0" Margin="0,0,8,0"
+                            Style="{StaticResource TextButton}"
+                            Click="DeepScan_OnClick" />
+                    <Button x:Name="CancelButton" Content="Arrêter"
+                            Height="36" Padding="13,0"
+                            Style="{StaticResource TextButton}"
+                            Visibility="Collapsed" Click="Cancel_OnClick" />
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Row="2" Margin="22,0,22,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <ListBox x:Name="GroupList" Grid.Column="0" ItemContainerStyle="{StaticResource FuseHealthResultItem}"
+                         Background="{DynamicResource ScrollbarShade005}" Foreground="{DynamicResource TextPrimaryShade003}"
+                         BorderBrush="{DynamicResource BorderDefaultShade054}" BorderThickness="1"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         SelectionChanged="GroupList_OnSelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="5,4">
+                                <TextBlock Text="{Binding ListTitle}" FontSize="13"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Evidence}" FontSize="10.5"
+                                           Foreground="{DynamicResource TextSecondaryShade053}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Border Grid.Column="2" Background="{DynamicResource BackgroundSecondaryShade017}"
+                        BorderBrush="{DynamicResource BorderDefaultShade014}" BorderThickness="1"
+                        CornerRadius="{DynamicResource CornerShape005}" Padding="15">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{secondary:LocalizedKey Common.Compare}" Foreground="{DynamicResource IconAccentBrush}"
+                                   FontSize="15" FontWeight="SemiBold" />
+                        <ScrollViewer Grid.Row="1" Margin="0,12,0,10"
+                                      VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="DetailsText" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryShade031}" FontSize="11.5"
+                                       Text="Sélectionnez un groupe." />
+                        </ScrollViewer>
+                        <WrapPanel Grid.Row="2">
+                            <Button x:Name="PreviewButton"
+                                    Content="Comparer les données" Height="32"
+                                    Padding="10,0" Margin="0,0,7,7"
+                                    Style="{StaticResource TextButton}"
+                                    Click="Preview_OnClick" />
+                            <Button x:Name="VersionButton"
+                                    Content="{secondary:LocalizedKey Library.Duplicates.KeepAsVersions}"
+                                    Height="32" Padding="10,0" Margin="0,0,7,7"
+                                    Style="{StaticResource TextButton}"
+                                    Click="Version_OnClick" />
+                            <Button x:Name="EditionButton"
+                                    Content="Éditions différentes"
+                                    Height="32" Padding="10,0" Margin="0,0,7,7"
+                                    Style="{StaticResource TextButton}"
+                                    Click="Edition_OnClick" />
+                            <Button x:Name="ReconsiderButton"
+                                    Content="Reconsidérer" Height="32"
+                                    Padding="10,0" Margin="0,0,7,7"
+                                    Style="{StaticResource TextButton}"
+                                    Click="Reconsider_OnClick" />
+                            <Button x:Name="OpenAButton" Content="Ouvrir A"
+                                    Height="32" Padding="10,0" Margin="0,0,7,7"
+                                    Style="{StaticResource TextButton}"
+                                    Click="OpenA_OnClick" />
+                            <Button x:Name="OpenBButton" Content="Ouvrir B"
+                                    Height="32" Padding="10,0" Margin="0,0,7,7"
+                                    Style="{StaticResource TextButton}"
+                                    Click="OpenB_OnClick" />
+                        </WrapPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+            <Border Grid.Row="3" Margin="0,16,0,0" Padding="22,10"
+                    Background="{DynamicResource BackgroundSecondaryShade004}" BorderBrush="{DynamicResource BorderDefaultShade014}"
+                    BorderThickness="0,1,0,0" CornerRadius="{DynamicResource CornerShape011}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="L’analyse ne modifie rien. Conserver comme versions crée une œuvre commune après sauvegarde; aucune vidéo n’est supprimée."
+                               Foreground="{DynamicResource TextSecondaryShade045}" FontSize="10.5"
+                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button Grid.Column="1" Content="Fermer" Height="34"
+                            Padding="15,0" Style="{StaticResource TextButton}"
+                            Click="Close_OnClick" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

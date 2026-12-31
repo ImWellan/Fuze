@@ -1,0 +1,713 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="FusePlayer.LibrarySettingsDialog" xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True" secondary:SecondaryWindowService.AdaptiveContent="True" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore" Title="{secondary:LocalizedKey Settings.Window.Title}" Width="1040" Height="780" MinWidth="760" MinHeight="560" ResizeMode="CanResize" WindowStyle="None" AllowsTransparency="True" ShowInTaskbar="False" Background="Transparent" FontFamily="Segoe UI Variable Text" PreviewKeyDown="Window_OnPreviewKeyDown" xmlns:controls="clr-namespace:FusePlayer.Controls">
+    <Window.Resources>
+        <Style TargetType="ScrollBar" BasedOn="{StaticResource FuzeInsetSettingsScrollBar}" />
+        <Style x:Key="ContextMenuActionRow" TargetType="ListBoxItem" BasedOn="{StaticResource FuseSettingsListItem}" />
+        <Style x:Key="SettingsCategoryItem" TargetType="ListBoxItem">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="13,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade019}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+            <Setter Property="Cursor" Value="Arrow" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="CategoryBackground" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource CornerShape004}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CategoryBackground" Property="Background" Value="{DynamicResource SurfaceHoverShade003}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="CategoryBackground" Property="Background" Value="{DynamicResource AccentPrimaryShade005}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsSegment" TargetType="RadioButton" BasedOn="{StaticResource FuseSettingsSegment}" />
+        <Style x:Key="SettingsNumberBox" TargetType="TextBox" BasedOn="{StaticResource FuseSettingsNumberBox}" />
+        <Style x:Key="SettingsComboBox" TargetType="ComboBox" BasedOn="{StaticResource SecondaryDialogComboBox}" />
+        <Style x:Key="PerformanceEventListStyle" TargetType="ListBox" BasedOn="{StaticResource FuseReorderListStyle}">
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource FuseSettingsListItem}">
+                        <Setter Property="automation:AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemsPanel">
+                <Setter.Value><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="PerformanceEventRowTemplate">
+            <!-- All text gets the viewport width; metadata wraps as a group
+                 instead of reserving a permanent column beside the details. -->
+            <StackPanel Background="Transparent" ToolTip="…" ToolTipOpening="PerformanceEventToolTip_OnOpening"
+                        ToolTipClosing="PerformanceEventToolTip_OnClosing"
+                        Unloaded="PerformanceEventRow_OnUnloaded"
+                        DataContextChanged="PerformanceEventRow_OnDataContextChanged">
+                <TextBlock Text="{Binding NamePreview}" Tag="Preview" FontSize="12" FontWeight="SemiBold"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           LineStackingStrategy="BlockLineHeight" LineHeight="17" MaxHeight="35" />
+                <WrapPanel Margin="0,2,0,0" TextElement.Foreground="{DynamicResource TextSecondary}">
+                    <WrapPanel.Resources>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="MaxWidth" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=WrapPanel}}" />
+                            <Setter Property="TextWrapping" Value="Wrap" />
+                        </Style>
+                    </WrapPanel.Resources>
+                    <TextBlock Text="{Binding LocalTimestamp}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding Category}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding DurationPreview}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding DetailsPreview}" Tag="Preview"
+                           Foreground="{DynamicResource TextSecondary}"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           LineStackingStrategy="BlockLineHeight" LineHeight="16" MaxHeight="49">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="0,3,0,0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DetailsPreview}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <Border Style="{StaticResource SecondaryDialogSurface}" SnapsToDevicePixels="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="66" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}" MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Margin="18,0,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="44" /></Grid.ColumnDefinitions>
+                    <TextBlock Text="{secondary:LocalizedKey Settings.Window.Heading}" Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42" Style="{StaticResource DialogCloseWindowButton}" Content="&#xE8BB;" ToolTip="{secondary:LocalizedKey Common.Close}" Click="Close_OnClick" />
+                </Grid>
+            </Border>
+            <!-- Keep the chrome out of the scrollable area on small displays. -->
+            <ScrollViewer Grid.Row="1" x:Name="SettingsBodyViewport"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                          CanContentScroll="False" Focusable="False" ClipToBounds="True">
+            <Grid Width="{Binding ViewportWidth, ElementName=SettingsBodyViewport, Mode=OneWay}" MinWidth="758">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="184" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{DynamicResource BackgroundPrimaryShade005}" BorderBrush="{DynamicResource BorderDefaultShade014}" BorderThickness="0,0,1,0">
+                    <DockPanel Margin="9,13,9,0">
+                        <controls:SettingsSearchStrip x:Name="SettingsSearchBar" DockPanel.Dock="Top" Margin="0,0,0,8"
+                                     Background="{DynamicResource BackgroundPrimaryShade010}" BorderBrush="{DynamicResource BorderDefaultShade032}"
+                                     Foreground="{DynamicResource TextPrimaryShade001}" Accent="{DynamicResource IconAccentBrush}"
+                                     Placeholder="{secondary:LocalizedKey Settings.Search.SidebarPrompt}"
+                                     SubmitLabel="{secondary:LocalizedKey Settings.Search.Submit}" />
+                        <ListBox x:Name="CategoryList" SelectedIndex="1" Margin="4,0" Style="{StaticResource FuseReorderListStyle}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource SettingsCategoryItem}" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="CategoryList_OnSelectionChanged">
+                            <ListBoxItem Tag="Search" Visibility="Collapsed" Focusable="False" IsTabStop="False" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.General}" Tag="General" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Interface}" Tag="Interface" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Home}" Tag="Home" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Menus}" Tag="Menus" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Playback}" Tag="PlaybackHistory" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Libraries}" Tag="Libraries" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Tmdb}" Tag="Tmdb" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Storage}" Tag="Storage" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Phone}" Tag="PhonePairing" />
+                            <ListBoxItem Content="{secondary:LocalizedKey Settings.Navigation.Maintenance}" Tag="Maintenance" />
+                            <ListBoxItem Content="{secondary:LocalizedKey About.Title}" Tag="About" />
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                <ScrollViewer x:Name="MainSettingsScrollViewer" Grid.Column="1" Margin="24,19,24,0" Padding="0,0,12,8" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" PanningMode="VerticalOnly" controls:MainSettingsScrollBehavior.OwnsMouseWheel="True">
+                    <StackPanel>
+                        <StackPanel x:Name="SettingsSearchPanel" Visibility="Collapsed">
+                            <TextBlock x:Name="SettingsSearchNote" Style="{StaticResource FuseSettingCategoryDescription}"
+                                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                        <StackPanel x:Name="GeneralPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.General.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.General.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Language.Label}" Description="{secondary:LocalizedKey Settings.Language.Label.Description}">
+                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Language.Label}" Description="{secondary:LocalizedKey Settings.Language.RestartHint}">
+                                    <ComboBox x:Name="InterfaceLanguageComboBox" Height="38" Style="{StaticResource SettingsComboBox}" HorizontalAlignment="Left" Width="230"
+                                              automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Language.Label}" />
+                                </controls:SettingItem>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.General.WindowBehavior}" Description="{secondary:LocalizedKey Settings.General.WindowBehavior.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.General.Topmost}">
+                                        <ComboBox x:Name="TopmostBehaviorComboBox" Height="38" Style="{StaticResource SettingsComboBox}" HorizontalAlignment="Left" Width="230">
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.General.TopmostAlways}" Tag="always" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.General.TopmostPlayback}" Tag="playback" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.General.TopmostSelective}" Tag="selective" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.General.TopmostNever}" Tag="never" />
+                                        </ComboBox>
+                                    </controls:SettingItem>
+                                    <StackPanel Margin="0,0,0,4">
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostAlways}" Style="{StaticResource FuseSettingTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostAlways.Description}"
+                                                   Style="{StaticResource FuseSettingDescription}" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostPlayback}" Style="{StaticResource FuseSettingTitle}" FontWeight="SemiBold" Margin="0,9,0,0" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostPlayback.Description}"
+                                                   Style="{StaticResource FuseSettingDescription}" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostSelective}" Style="{StaticResource FuseSettingTitle}" FontWeight="SemiBold" Margin="0,9,0,0" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostSelective.Description}"
+                                                   Style="{StaticResource FuseSettingDescription}" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostNever}" Style="{StaticResource FuseSettingTitle}" FontWeight="SemiBold" Margin="0,9,0,0" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.General.TopmostNever.Description}"
+                                                   Style="{StaticResource FuseSettingDescription}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.General.ApplicationHelp}" Description="{secondary:LocalizedKey Settings.General.ApplicationHelp.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.General.ApplicationTooltips}" Description="{secondary:LocalizedKey Settings.General.ApplicationTooltips.Description}">
+                                        <CheckBox x:Name="ApplicationToolTipsEnabledCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Files.Associations}" Description="{secondary:LocalizedKey Settings.Files.Associations.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Files.AssociationSwitch}" Description="{secondary:LocalizedKey Settings.Files.AssociationSwitch.Description}">
+                                        <CheckBox x:Name="FileAssociationsEnabledCheckBox" Style="{StaticResource FuseSettingsToggle}" Checked="FileAssociationsEnabledCheckBox_OnChanged" Unchecked="FileAssociationsEnabledCheckBox_OnChanged" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Files.AssociationAccessibleName}" />
+                                    </controls:SettingItem>
+                                    <Border x:Name="CustomFileAssociationPanel" Margin="0,12,0,0" Padding="0" Background="Transparent" BorderThickness="0">
+                                        <StackPanel>
+                                            <TextBlock Text="{secondary:LocalizedKey Settings.Files.CustomFormats}" Style="{StaticResource FuseSettingTitle}" />
+                                            <TextBlock Margin="0,4,0,10" Text="{secondary:LocalizedKey Settings.Files.CustomFormats.Description}" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade022}" FontSize="10.5" TextWrapping="Wrap" />
+                                            <StackPanel KeyboardNavigation.TabNavigation="Local">
+                                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Files.FormatTitle}" Description="{secondary:LocalizedKey Settings.Files.FormatTitle.Description}">
+                                                    <TextBox x:Name="CustomFileTitleTextBox" Width="230" Style="{StaticResource FuseSettingsTextBox}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Files.FormatTitleAccessibleName}" HorizontalAlignment="Left" TabIndex="0" />
+                                                </controls:SettingItem>
+                                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Files.FormatExtension}" Description="{secondary:LocalizedKey Settings.Files.FormatExtension.Description}">
+                                                    <Grid Width="230">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBox x:Name="CustomFileExtensionTextBox" Style="{StaticResource FuseSettingsTextBox}"
+                                                                 VerticalAlignment="Center" TabIndex="1" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Files.FormatExtensionAccessibleName}" />
+                                                        <Button Grid.Column="1" Content="{secondary:LocalizedKey Common.Add}" Padding="14,0" Margin="8,0,0,0" Height="38"
+                                                                VerticalAlignment="Center" TabIndex="3" Click="AddCustomFileAssociation_OnClick"
+                                                                Style="{StaticResource FuseSettingsButton}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Files.AddFormatAccessibleName}" />
+                                                    </Grid>
+                                                </controls:SettingItem>
+                                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Files.FormatType}" Description="{secondary:LocalizedKey Settings.Files.FormatType.Description}">
+                                                    <ComboBox x:Name="CustomFileKindComboBox" Height="38" Style="{StaticResource SettingsComboBox}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Files.FormatTypeAccessibleName}" HorizontalAlignment="Left" Width="230" TabIndex="2">
+                                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Files.Video}" Tag="video" IsSelected="True" />
+                                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Files.Audio}" Tag="audio" />
+                                                    </ComboBox>
+                                                </controls:SettingItem>
+                                            </StackPanel>
+                                            <StackPanel x:Name="CustomFileAssociationTypesPanel" Margin="0,12,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="InterfacePanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Interface.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Interface.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <Border x:Name="ThemeSettingsHost" Margin="0" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Interface.Navigation}" Description="{secondary:LocalizedKey Settings.Interface.Navigation.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.HistoryRetention}" Description="{secondary:LocalizedKey Settings.Interface.HistoryRetention.Description}">
+                                        <Grid HorizontalAlignment="Left">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="NavigationHistoryRetentionDaysTextBox" Style="{StaticResource SettingsNumberBox}"
+                                                     Width="Auto" MinWidth="110" MaxWidth="210" Text="1"
+                                                     automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Interface.HistoryRetention}"
+                                                     automation:AutomationProperties.HelpText="{secondary:LocalizedKey Settings.Interface.HistoryRetentionHelp}"
+                                                     InputMethod.IsInputMethodEnabled="False" AllowDrop="False"
+                                                     PreviewTextInput="NavigationHistoryRetention_OnPreviewTextInput"
+                                                     DataObject.Pasting="NavigationHistoryRetention_OnPasting"
+                                                     TextChanged="NavigationHistoryRetention_OnTextChanged"
+                                                     LostKeyboardFocus="NavigationHistoryRetention_OnLostKeyboardFocus" />
+                                            <TextBlock x:Name="NavigationHistoryRetentionUnit" Grid.Column="1" Text="{secondary:LocalizedKey Settings.Units.Day}"
+                                                       Margin="8,0,0,0" VerticalAlignment="Center"
+                                                       controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade010}" IsHitTestVisible="False" />
+                                        </Grid>
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.HideScrollbar}" Description="{secondary:LocalizedKey Settings.Interface.HideScrollbar.Description}">
+                                        <CheckBox x:Name="HideLibrarySidebarScrollbarCheckBox" Style="{StaticResource FuseSettingsToggle}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Interface.HideScrollbar}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.HideHome}" Description="{secondary:LocalizedKey Settings.Interface.HideHome.Description}">
+                                        <CheckBox x:Name="HideLibraryHomeNavigationCheckBox" Style="{StaticResource FuseSettingsToggle}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Interface.HideHome}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.HidePlaylists}" Description="{secondary:LocalizedKey Settings.Interface.HidePlaylists.Description}">
+                                        <CheckBox x:Name="HideLibraryPlaylistsNavigationCheckBox" Style="{StaticResource FuseSettingsToggle}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Interface.HidePlaylists}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Interface.MediaDetails}" Description="{secondary:LocalizedKey Settings.Interface.MediaDetails.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ShowCast}" Description="{secondary:LocalizedKey Settings.Interface.ShowCast.Description}">
+                                        <CheckBox x:Name="ShowMediaCastCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ShowOtherMedia}" Description="{secondary:LocalizedKey Settings.Interface.ShowOtherMedia.Description}">
+                                        <CheckBox x:Name="ShowOtherMediaCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ShowGenreMedia}" Description="{secondary:LocalizedKey Settings.Interface.ShowGenreMedia.Description}">
+                                        <CheckBox x:Name="ShowOtherMediaSameGenreCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ShowRelatedMedia}" Description="{secondary:LocalizedKey Settings.Interface.ShowRelatedMedia.Description}">
+                                        <CheckBox x:Name="ShowRelatedMediaCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ShowTrailer}" Description="{secondary:LocalizedKey Settings.Interface.ShowTrailer.Description}">
+                                        <CheckBox x:Name="ShowMediaTrailerCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Interface.LongText}" Description="{secondary:LocalizedKey Settings.Interface.LongText.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ExpandableSynopsis}" Description="{secondary:LocalizedKey Settings.Interface.ExpandableSynopsis.Description}">
+                                        <CheckBox x:Name="MediaSynopsisDisclosureCheckBox" IsChecked="True" Style="{StaticResource FuseSettingsToggle}" Checked="TextDisclosurePreference_OnChanged" Unchecked="TextDisclosurePreference_OnChanged" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Interface.ExpandableSynopsis}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Interface.ExpandableBiography}" Description="{secondary:LocalizedKey Settings.Interface.ExpandableBiography.Description}">
+                                        <CheckBox x:Name="ActorBiographyDisclosureCheckBox" IsChecked="True" Style="{StaticResource FuseSettingsToggle}" Checked="TextDisclosurePreference_OnChanged" Unchecked="TextDisclosurePreference_OnChanged" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Interface.ExpandableBiography}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="PlaybackHistoryPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Playback.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Playback.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <Border x:Name="DisplayRefreshSettingsHost" Margin="0" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.AudioAlignment.SettingsTitle}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.SubtitleAlignment.Enable}" Description="{secondary:LocalizedKey Settings.SubtitleAlignment.Help}">
+                                        <CheckBox x:Name="SubtitleAutoAlignmentCheckBox" Style="{StaticResource FuseSettingsToggle}"
+                                                  automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.SubtitleAlignment.Enable}" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.AudioAlignment.Enable}" Description="{secondary:LocalizedKey Settings.AudioAlignment.Help}">
+                                        <CheckBox x:Name="AudioAutoAlignmentCheckBox" Style="{StaticResource FuseSettingsToggle}"
+                                                  automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.AudioAlignment.Enable}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Playback.Help}" Description="{secondary:LocalizedKey Settings.Playback.Help.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Playback.Tooltips}" Description="{secondary:LocalizedKey Settings.Playback.Tooltips.Description}">
+                                        <CheckBox x:Name="PlayerToolTipsEnabledCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Playback.PerMediaPreferences}" Description="{secondary:LocalizedKey Settings.Playback.PerMediaPreferences.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Playback.RememberMedia}" Description="{secondary:LocalizedKey Settings.Playback.RememberMedia.Description}">
+                                        <CheckBox x:Name="RememberMediaSettingsCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Playback.WatchProgress}" Description="{secondary:LocalizedKey Settings.Playback.WatchProgress.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem IsStacked="True" Title="{secondary:LocalizedKey Settings.Playback.MarkWatched}" Description="{secondary:LocalizedKey Settings.Playback.MarkWatched.Description}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="WatchedThresholdTimeRadioButton" Content="{secondary:LocalizedKey Settings.Playback.AbsoluteTime}" GroupName="WatchedThresholdMode" Style="{StaticResource SettingsSegment}" Checked="WatchedThresholdMode_OnChecked" />
+                                                <RadioButton x:Name="WatchedThresholdPercentageRadioButton" Content="{secondary:LocalizedKey Settings.Playback.Percentage}" GroupName="WatchedThresholdMode" Width="104" Margin="-1,0,0,0" Style="{StaticResource SettingsSegment}" Checked="WatchedThresholdMode_OnChecked" />
+                                            </StackPanel>
+                                            <Grid Width="110" Margin="8,0,0,0">
+                                                <TextBox x:Name="WatchedThresholdValueTextBox" Width="110" Padding="8,5,32,5" Style="{StaticResource SettingsNumberBox}" PreviewTextInput="WatchedThresholdValueTextBox_OnPreviewTextInput" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Playback.WatchedThreshold}" />
+                                                <TextBlock x:Name="WatchedThresholdUnitTextBlock" Margin="0,0,9,0" HorizontalAlignment="Right" VerticalAlignment="Center" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade010}" IsHitTestVisible="False" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </controls:SettingItem>
+                                    <controls:SettingItem IsStacked="True" Title="{secondary:LocalizedKey Settings.Playback.MarkStarted}" Description="{secondary:LocalizedKey Settings.Playback.MarkStarted.Description}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="StartedThresholdTimeRadioButton" Content="{secondary:LocalizedKey Settings.Playback.AbsoluteTime}" GroupName="StartedThresholdMode" Style="{StaticResource SettingsSegment}" Checked="StartedThresholdMode_OnChecked" />
+                                                <RadioButton x:Name="StartedThresholdPercentageRadioButton" Content="{secondary:LocalizedKey Settings.Playback.Percentage}" GroupName="StartedThresholdMode" Width="104" Margin="-1,0,0,0" Style="{StaticResource SettingsSegment}" Checked="StartedThresholdMode_OnChecked" />
+                                            </StackPanel>
+                                            <Grid Width="110" Margin="8,0,0,0">
+                                                <TextBox x:Name="StartedThresholdValueTextBox" Width="110" Padding="8,5,32,5" Style="{StaticResource SettingsNumberBox}" PreviewTextInput="StartedThresholdValueTextBox_OnPreviewTextInput" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Playback.StartedThreshold}" />
+                                                <TextBlock x:Name="StartedThresholdUnitTextBlock" Margin="0,0,9,0" HorizontalAlignment="Right" VerticalAlignment="Center" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade010}" IsHitTestVisible="False" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </controls:SettingItem>
+                                    <controls:SettingItem IsStacked="True" Title="{secondary:LocalizedKey Settings.Playback.MarkWatchedOnNext}" Description="{secondary:LocalizedKey Settings.Playback.MarkWatchedOnNext.Description}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <CheckBox x:Name="MarkEpisodeWatchedOnNextEpisodeCheckBox" Margin="0,0,8,0" Style="{StaticResource FuseSettingsToggle}" Checked="MarkEpisodeWatchedOnNextEpisode_OnChanged" Unchecked="MarkEpisodeWatchedOnNextEpisode_OnChanged" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Playback.MarkWatchedOnNext}" />
+                                            <StackPanel x:Name="NextEpisodeWatchedThresholdControlsPanel" Orientation="Horizontal">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="NextEpisodeWatchedThresholdTimeRadioButton" Content="{secondary:LocalizedKey Settings.Playback.AbsoluteTime}" GroupName="NextEpisodeWatchedThresholdMode" Style="{StaticResource SettingsSegment}" Checked="NextEpisodeWatchedThresholdMode_OnChecked" />
+                                                    <RadioButton x:Name="NextEpisodeWatchedThresholdPercentageRadioButton" Content="{secondary:LocalizedKey Settings.Playback.Percentage}" GroupName="NextEpisodeWatchedThresholdMode" Width="104" Margin="-1,0,0,0" Style="{StaticResource SettingsSegment}" Checked="NextEpisodeWatchedThresholdMode_OnChecked" />
+                                                </StackPanel>
+                                                <Grid Width="110" Margin="8,0,0,0">
+                                                    <TextBox x:Name="NextEpisodeWatchedThresholdValueTextBox" Width="110" Padding="8,5,32,5" Style="{StaticResource SettingsNumberBox}" PreviewTextInput="NextEpisodeWatchedThresholdValueTextBox_OnPreviewTextInput" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Playback.NextEpisodeThreshold}" />
+                                                    <TextBlock x:Name="NextEpisodeWatchedThresholdUnitTextBlock" Margin="0,0,9,0" HorizontalAlignment="Right" VerticalAlignment="Center" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade010}" IsHitTestVisible="False" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Tracks.Audio}" Description="{secondary:LocalizedKey Settings.Tracks.Audio.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tracks.AutomaticAudio}" Description="{secondary:LocalizedKey Settings.Tracks.AutomaticAudio.Description}">
+                                        <CheckBox x:Name="AutoSelectPreferredAudioCheckBox" Style="{StaticResource FuseSettingsToggle}" Checked="PreferredTrackPreference_OnChanged" Unchecked="PreferredTrackPreference_OnChanged" />
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tracks.AudioLanguage}" Description="{secondary:LocalizedKey Settings.Tracks.AudioLanguage.Description}">
+                                        <ComboBox x:Name="PreferredAudioComboBox" HorizontalAlignment="Left" Width="230" Style="{StaticResource SettingsComboBox}" SelectionChanged="PreferredTrackPreference_OnChanged">
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Choice.Disabled}" Tag="disabled" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FrenchCanadian}" Tag="vfq" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FrenchFrance}" Tag="vff" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Original}" Tag="vo" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.French}" Tag="fr" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.English}" Tag="en" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Spanish}" Tag="es" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Japanese}" Tag="ja" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.German}" Tag="de" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Italian}" Tag="it" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Portuguese}" Tag="pt" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Russian}" Tag="ru" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Chinese}" Tag="zh" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Korean}" Tag="ko" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.CustomPriorities}" Tag="custom" />
+                                        </ComboBox>
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Tracks.Subtitles}" Description="{secondary:LocalizedKey Settings.Tracks.Subtitles.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tracks.AutomaticSubtitles}" Description="{secondary:LocalizedKey Settings.Tracks.AutomaticSubtitles.Description}">
+                                        <CheckBox x:Name="AutoSelectPreferredSubtitleCheckBox" Style="{StaticResource FuseSettingsToggle}" Checked="PreferredTrackPreference_OnChanged" Unchecked="PreferredTrackPreference_OnChanged" />
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tracks.SubtitlesLanguage}" Description="{secondary:LocalizedKey Settings.Tracks.SubtitlesLanguage.Description}">
+                                        <ComboBox x:Name="PreferredSubtitleComboBox" HorizontalAlignment="Left" Width="230" Style="{StaticResource SettingsComboBox}" SelectionChanged="PreferredTrackPreference_OnChanged">
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FileDefault}" Tag="default" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FrenchCanadian}" Tag="vfq" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FrenchFrance}" Tag="vff" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.French}" Tag="fr" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.English}" Tag="en" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Spanish}" Tag="es" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Japanese}" Tag="ja" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.German}" Tag="de" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Italian}" Tag="it" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Portuguese}" Tag="pt" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Russian}" Tag="ru" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Chinese}" Tag="zh" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Korean}" Tag="ko" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.ForcedTrack}" Tag="forced" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.CustomPriorities}" Tag="custom" />
+                                        </ComboBox>
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Tracks.ForcedSubtitles}" Description="{secondary:LocalizedKey Settings.Tracks.ForcedSubtitles.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tracks.PrioritizeForced}" Description="{secondary:LocalizedKey Settings.Tracks.PrioritizeForced.Description}">
+                                        <CheckBox x:Name="AlwaysPrioritizeForcedSubtitlesCheckBox" IsChecked="True" Style="{StaticResource FuseSettingsToggle}" Checked="PreferredTrackPreference_OnChanged" Unchecked="PreferredTrackPreference_OnChanged" />
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tracks.ForcedLanguage}" Description="{secondary:LocalizedKey Settings.Tracks.ForcedLanguage.Description}">
+                                        <ComboBox x:Name="PreferredForcedSubtitleComboBox" Style="{StaticResource SettingsComboBox}" SelectionChanged="PreferredTrackPreference_OnChanged" HorizontalAlignment="Left" Width="230">
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Choice.Automatic}" Tag="default" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FrenchCanadian}" Tag="vfq" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.FrenchFrance}" Tag="vff" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.French}" Tag="fr" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.English}" Tag="en" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Spanish}" Tag="es" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Japanese}" Tag="ja" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.German}" Tag="de" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Italian}" Tag="it" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Portuguese}" Tag="pt" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Russian}" Tag="ru" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Chinese}" Tag="zh" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Tracks.Korean}" Tag="ko" />
+                                        </ComboBox>
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="LibrariesPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Libraries.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Libraries.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Libraries.SeriesSeasons}">
+                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Libraries.HideUnownedSeasons}" Description="{secondary:LocalizedKey Settings.Libraries.HideUnownedSeasons.Description}">
+                                    <CheckBox x:Name="HideUnownedSeasonsCheckBox" Style="{StaticResource FuseSettingsToggle}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Libraries.HideUnownedSeasons}" />
+                                </controls:SettingItem>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Libraries.Scanning}" Description="{secondary:LocalizedKey Settings.Libraries.Scanning.Description}">
+                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Libraries.AutomaticScanning}" Description="{secondary:LocalizedKey Settings.Libraries.AutomaticScanning.Description}">
+                                    <CheckBox x:Name="AutoAnalyzeLibrariesCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                </controls:SettingItem>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Libraries.Drives}" Description="{secondary:LocalizedKey Settings.Libraries.Drives.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Libraries.KeepAwake}" Description="{secondary:LocalizedKey Settings.Libraries.KeepAwake.Description}">
+                                        <CheckBox x:Name="KeepLibraryHardDrivesActiveCheckBox" Style="{StaticResource FuseSettingsToggle}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Libraries.KeepAwake}" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Libraries.Ratings}" Description="{secondary:LocalizedKey Settings.Libraries.Ratings.Description}">
+                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Libraries.RatingCountry}" Description="{secondary:LocalizedKey Settings.Libraries.RatingCountry.Description}">
+                                    <ComboBox x:Name="CertificationCountryComboBox" Height="38" Style="{StaticResource SettingsComboBox}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Libraries.RatingCountry}" HorizontalAlignment="Left" Width="230">
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.UnitedStates}" Tag="US" />
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.Canada}" Tag="CA" />
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.France}" Tag="FR" />
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.UnitedKingdom}" Tag="GB" />
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.Spain}" Tag="ES" />
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.Germany}" Tag="DE" />
+                                        <ComboBoxItem Content="{secondary:LocalizedKey Settings.Country.Japan}" Tag="JP" />
+                                    </ComboBox>
+                                </controls:SettingItem>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="TmdbPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Tmdb.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Tmdb.Heading.Description}"
+                                       Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Tmdb.Token}">
+                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Tmdb.Setup}" Description="{secondary:LocalizedKey Settings.Tmdb.Setup.Description}">
+                                    <Button Content="{secondary:LocalizedKey Settings.Tmdb.OpenSetup}" Style="{StaticResource FuseSettingsButton}" Height="36" Padding="16,0" Click="ConfigureTmdb_OnClick" />
+                                </controls:SettingItem>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="StoragePanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Storage.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Storage.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Storage.Management}" Description="{secondary:LocalizedKey Settings.Storage.Management.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Storage.Manager}" Description="{secondary:LocalizedKey Settings.Storage.Manager.Description}">
+                                        <Button Content="{secondary:LocalizedKey Settings.Storage.OpenManager}" Height="36" HorizontalAlignment="Left" Padding="13,0" Style="{StaticResource FuseSettingsButton}" Click="OpenStorageManager_OnClick" />
+                                    </controls:SettingItem>
+                                    <TextBlock x:Name="ActiveCacheProfileText" Margin="0,5,0,0" controls:SettingPresentation.Foreground="{DynamicResource TextPrimaryShade001}" FontSize="12" />
+                                    <TextBlock Margin="0,5,0,12" Text="{secondary:LocalizedKey Settings.Storage.CleanupNote}" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.2" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Storage.LocalHistory}" Description="{secondary:LocalizedKey Settings.Storage.LocalHistory.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Storage.Retention}" Description="{secondary:LocalizedKey Settings.Storage.Retention.Description}">
+                                        <Grid Width="94" HorizontalAlignment="Left">
+                                            <TextBox x:Name="RecentMediaRetentionDaysTextBox" Style="{StaticResource SettingsNumberBox}" Width="94" Padding="8,6,42,6" TextAlignment="Center" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Storage.RetentionAccessibleName}" />
+                                            <TextBlock Text="{secondary:LocalizedKey Settings.Units.Days}" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade010}" IsHitTestVisible="False" />
+                                        </Grid>
+                                    </controls:SettingItem>
+                                    <TextBlock Margin="0,5,0,12" Text="{secondary:LocalizedKey Settings.Storage.RetentionNote}"
+                                               controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.2" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="HomePanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Home.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Home.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Home.Sections}" Description="{secondary:LocalizedKey Settings.Home.Sections.Description}">
+                                <StackPanel>
+                                    <StackPanel x:Name="HomeSectionsEditorPanel" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="MenusPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Menus.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Menus.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Menus.QuickActions}" Description="{secondary:LocalizedKey Settings.Menus.QuickActions.Description}">
+                                <StackPanel>
+                                    <Border x:Name="QuickActionsEditorHost" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Menus.MoreMenus}" Description="{secondary:LocalizedKey Settings.Menus.MoreMenus.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Menus.Customize}" Description="{secondary:LocalizedKey Settings.Menus.Customize.Description}">
+                                        <ComboBox x:Name="ContextMenuContextComboBox" Height="38" Style="{StaticResource SettingsComboBox}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Menus.ContextAccessibleName}" SelectionChanged="ContextMenuContext_OnSelectionChanged" HorizontalAlignment="Left" Width="230" />
+                                    </controls:SettingItem>
+                                    <Grid Margin="8,0,8,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                            <ColumnDefinition Width="56" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.Menus.ActionColumn}" FontSize="11" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.Menus.PrimaryColumn}" Grid.Column="1" FontSize="11" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" />
+                                        <TextBlock Text="{secondary:LocalizedKey Settings.Menus.VisibleColumn}" Grid.Column="2" FontSize="11" HorizontalAlignment="Right" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" />
+                                    </Grid>
+                                    <ListBox x:Name="ContextMenuActionsList" MinHeight="105" Background="{DynamicResource SurfacePrimaryShade005}" BorderBrush="{DynamicResource BorderDefaultShade014}" BorderThickness="1" Padding="4" ItemContainerStyle="{StaticResource FuseSettingsListItem}" ScrollViewer.CanContentScroll="False" ScrollViewer.VerticalScrollBarVisibility="Disabled" Style="{StaticResource FuseReorderListStyle}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid MinHeight="39">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="28" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="74" />
+                                                        <ColumnDefinition Width="74" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <controls:FuseReorderHandle />
+                                                    <Grid Grid.Column="1" VerticalAlignment="Center" Margin="4,0,8,0">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                        <controls:FuseActionIcon Icon="{Binding IconKey}" Style="{Binding IconStyle}" HorizontalAlignment="Left" />
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock Text="{Binding Label}" FontSize="12" TextWrapping="Wrap" controls:SettingPresentation.Foreground="{DynamicResource TextPrimaryShade004}" />
+                                                            <TextBlock Text="{Binding ProtectionLabel}" FontSize="10" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <CheckBox Grid.Column="2" Tag="primary" IsChecked="{Binding IsPrimary, Mode=TwoWay}" IsEnabled="{Binding IsVisible}" Style="{StaticResource FuseSettingsToggle}" VerticalAlignment="Center" ToolTip="{secondary:LocalizedKey Settings.Menus.PrimaryTooltip}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Menus.PrimaryAccessibleName}" Checked="ContextMenuActionToggle_OnChanged" Unchecked="ContextMenuActionToggle_OnChanged" />
+                                                    <CheckBox Grid.Column="3" IsChecked="{Binding IsVisible, Mode=TwoWay}" IsEnabled="{Binding CanHide}" Style="{StaticResource FuseSettingsToggle}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{secondary:LocalizedKey Settings.Menus.VisibleTooltip}" automation:AutomationProperties.Name="{secondary:LocalizedKey Settings.Menus.VisibleAccessibleName}" Checked="ContextMenuActionToggle_OnChanged" Unchecked="ContextMenuActionToggle_OnChanged" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <Button Content="{secondary:LocalizedKey Settings.Menus.RestoreDefaults}" HorizontalAlignment="Left" Margin="0,10,0,0" Style="{StaticResource FuseSettingsButton}" Click="ResetContextMenu_OnClick" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Menus.FiltersAndSort}" Description="{secondary:LocalizedKey Settings.Menus.FiltersAndSort.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Menus.DisplayOptions}" Description="{secondary:LocalizedKey Settings.Menus.DisplayOptions.Description}">
+                                        <Button Content="{secondary:LocalizedKey Common.Edit}" Tag="display" Style="{StaticResource FuseSettingsButton}" Click="EditOptions_OnClick" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Menus.LibrarySort}" Description="{secondary:LocalizedKey Settings.Menus.LibrarySort.Description}">
+                                        <Button Content="{secondary:LocalizedKey Common.Edit}" Tag="library-sort" Style="{StaticResource FuseSettingsButton}" Click="EditOptions_OnClick" />
+                                    </controls:SettingItem>
+                                    <Border Height="1" Background="{DynamicResource SurfacePrimaryShade016}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Menus.PlaylistSort}" Description="{secondary:LocalizedKey Settings.Menus.PlaylistSort.Description}">
+                                        <Button Content="{secondary:LocalizedKey Common.Edit}" Tag="playlist-sort" Style="{StaticResource FuseSettingsButton}" Click="EditOptions_OnClick" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="PhonePairingPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Phone.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Phone.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Phone.PairedPhones}" Description="{secondary:LocalizedKey Settings.Phone.PairedPhones.Description}">
+                                <Button Content="{secondary:LocalizedKey Settings.Phone.OpenPairing}" HorizontalAlignment="Left" Style="{StaticResource FuseSettingsButton}" Click="OpenPhonePairing_OnClick" />
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="MaintenancePanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Maintenance.Heading}" Style="{StaticResource FuseSettingCategoryTitle}" />
+                            <TextBlock Text="{secondary:LocalizedKey Settings.Maintenance.Heading.Description}" Style="{StaticResource FuseSettingCategoryDescription}" />
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Backup.Automatic}" Description="{secondary:LocalizedKey Settings.Backup.Automatic.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.Frequency}" Description="{secondary:LocalizedKey Settings.Backup.Frequency.Description}">
+                                        <ComboBox x:Name="BackupFrequencyComboBox" Style="{StaticResource SettingsComboBox}" SelectionChanged="BackupPreferences_OnChanged" HorizontalAlignment="Left" Width="230">
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Choice.Disabled}" Tag="disabled" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.Daily}" Tag="daily" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.Weekly}" Tag="weekly" />
+                                        </ComboBox>
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.Retention}" Description="{secondary:LocalizedKey Settings.Backup.Retention.Description}">
+                                        <TextBox x:Name="BackupRetentionTextBox" HorizontalAlignment="Left" Style="{StaticResource SettingsNumberBox}" TextChanged="BackupPreferences_OnChanged" />
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.Location}" Description="{secondary:LocalizedKey Settings.Backup.Location.Description}">
+                                        <Button Content="{secondary:LocalizedKey Settings.Backup.ChangeLocation}" HorizontalAlignment="Left" Height="34" Padding="12,0" Style="{StaticResource FuseSettingsButton}" Click="ChooseBackupDirectory_OnClick" />
+                                    </controls:SettingItem>
+                                    <TextBlock x:Name="BackupDirectoryTextBlock" Margin="0,4,0,4" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" FontSize="10.5" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="BackupFreeSpaceTextBlock" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade022}" FontSize="10.5" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Backup.BackupAndRestore}" Description="{secondary:LocalizedKey Settings.Backup.BackupAndRestore.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.Create}" Description="{secondary:LocalizedKey Settings.Backup.Create.Description}">
+                                        <Button x:Name="CreateBackupButton" Content="{secondary:LocalizedKey Settings.Backup.CreateNow}" HorizontalAlignment="Left" Height="36" Padding="12,0" Style="{StaticResource FuseSettingsButton}" Click="CreateBackup_OnClick" />
+                                    </controls:SettingItem>
+                                    <TextBlock Text="{secondary:LocalizedKey Settings.Backup.Snapshots}" Style="{StaticResource FuseSettingTitle}" />
+                                    <ListBox x:Name="BackupSnapshotsList" Height="150" Background="{DynamicResource BackgroundPrimaryShade001}" Foreground="{DynamicResource TextPrimaryShade003}" BorderBrush="{DynamicResource BorderDefaultShade004}" BorderThickness="1" SelectionChanged="BackupSnapshots_OnChanged" Style="{StaticResource FuseReorderListStyle}" ItemContainerStyle="{StaticResource FuseSettingsListItem}" />
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.RestoreScope}" Description="{secondary:LocalizedKey Settings.Backup.RestoreScope.Description}">
+                                        <ComboBox x:Name="BackupRestoreScopeComboBox" Style="{StaticResource SettingsComboBox}" SelectionChanged="BackupRestoreScope_OnChanged" HorizontalAlignment="Left" Width="230">
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.ScopeAll}" Tag="All" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.ScopeMedia}" Tag="Media" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.ScopePlaylists}" Tag="Playlists" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.ScopeSettings}" Tag="Settings" />
+                                            <ComboBoxItem Content="{secondary:LocalizedKey Settings.Backup.ScopeProgress}" Tag="Progress" />
+                                        </ComboBox>
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.MediaToRestore}" Description="{secondary:LocalizedKey Settings.Backup.MediaToRestore.Description}" Visibility="{Binding Visibility, ElementName=BackupMediaComboBox}">
+                                        <ComboBox x:Name="BackupMediaComboBox" HorizontalAlignment="Left" Width="230" Visibility="Collapsed" Style="{StaticResource SettingsComboBox}" DisplayMemberPath="Display" SelectedValuePath="MediaId" ToolTip="{secondary:LocalizedKey Settings.Backup.SelectMediaTooltip}" />
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Backup.RestoreSelection}" Description="{secondary:LocalizedKey Settings.Backup.RestoreSelection.Description}">
+                                        <Button x:Name="RestoreBackupButton" Content="{secondary:LocalizedKey Settings.Backup.RestoreButton}" HorizontalAlignment="Left" Height="36" Padding="12,0" Style="{StaticResource FuseSettingsButton}" Click="RestoreBackup_OnClick" />
+                                    </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Diagnostics.Log}" Description="{secondary:LocalizedKey Settings.Diagnostics.Log.Description}">
+                                <StackPanel>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Diagnostics.EnableLog}" Description="{secondary:LocalizedKey Settings.Diagnostics.EnableLog.Description}">
+                                        <CheckBox x:Name="DiagnosticLoggingCheckBox" Style="{StaticResource FuseSettingsToggle}" />
+                                    </controls:SettingItem>
+                                    <controls:SettingItem Title="{secondary:LocalizedKey Settings.Diagnostics.LogLocation}" Description="{secondary:LocalizedKey Settings.Diagnostics.LogLocation.Description}">
+                                        <Button Content="{secondary:LocalizedKey Settings.Diagnostics.OpenLog}" Padding="10,0" Height="36" Style="{StaticResource FuseSettingsButton}" Click="OpenDiagnosticLog_OnClick" />
+                                    </controls:SettingItem>
+                                    <TextBlock x:Name="DiagnosticLogPathTextBlock" Margin="0,2,0,0" controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" FontSize="10.5" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup x:Name="PerformanceDiagnosticsPanel" Title="{secondary:LocalizedKey Settings.Diagnostics.Performance}"
+                                                   Description="{secondary:LocalizedKey Settings.Diagnostics.Performance.Description}">
+                                <StackPanel x:Name="PerformanceDiagnosticsContent" />
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Transfer.BetweenPcs}" Description="{secondary:LocalizedKey Settings.Transfer.BetweenPcs.Description}">
+                                <StackPanel>
+                                <controls:SettingItem IsStacked="True" Title="{secondary:LocalizedKey Settings.Transfer.SettingsAndAssociations}" Description="{secondary:LocalizedKey Settings.Transfer.SettingsAndAssociations.Description}">
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <Button x:Name="ExportPortableTransferButton" Content="{secondary:LocalizedKey Settings.Transfer.Export}" Height="36" Padding="12,0" Margin="0,0,8,4" Style="{StaticResource FuseSettingsButton}" Click="ExportPortableTransfer_OnClick" />
+                                            <Button x:Name="ImportPortableTransferButton" Content="{secondary:LocalizedKey Settings.Transfer.Import}" Height="36" Padding="12,0" Margin="0,0,8,4" Style="{StaticResource FuseSettingsButton}" Click="ImportPortableTransfer_OnClick" />
+                                        </WrapPanel>
+                                        <TextBlock x:Name="PortableTransferStatus" TextWrapping="Wrap"
+                                                   AutomationProperties.LiveSetting="Polite"
+                                                   controls:SettingPresentation.Foreground="{DynamicResource TextSecondaryShade001}" />
+                                    </StackPanel>
+                                </controls:SettingItem>
+                                <controls:SettingItem x:Name="SettingsOnlyTransfer" IsStacked="True" Title="{secondary:LocalizedKey Settings.Transfer.Configuration}" Description="{secondary:LocalizedKey Settings.Transfer.Configuration.Description}">
+                                    <WrapPanel>
+                                        <Button Content="{secondary:LocalizedKey Settings.Transfer.ExportSettings}" Height="36" Padding="12,0" Margin="0,0,8,0" Style="{StaticResource FuseSettingsButton}" Click="ExportSettings_OnClick" />
+                                        <Button Content="{secondary:LocalizedKey Settings.Transfer.ImportSettings}" Height="36" Padding="12,0" Style="{StaticResource FuseSettingsButton}" Click="ImportSettings_OnClick" />
+                                    </WrapPanel>
+                                </controls:SettingItem>
+                                </StackPanel>
+                            </controls:SettingGroup>
+                            <controls:SettingGroup Title="{secondary:LocalizedKey Settings.Diagnostics.OperationLog}" Description="{secondary:LocalizedKey Settings.Diagnostics.OperationLog.Description}">
+                                <controls:SettingItem Title="{secondary:LocalizedKey Settings.Diagnostics.OperationLog}" Description="{secondary:LocalizedKey Settings.Diagnostics.OperationLogNote}">
+                                    <Button Content="{secondary:LocalizedKey Settings.Diagnostics.OpenOperationLog}" Height="36" Padding="12,0" HorizontalAlignment="Left" Style="{StaticResource FuseSettingsButton}" Click="OpenOperationJournal_OnClick" />
+                                </controls:SettingItem>
+                            </controls:SettingGroup>
+                        </StackPanel>
+                        <StackPanel x:Name="AboutPanel" Visibility="Collapsed">
+                            <TextBlock Text="{secondary:LocalizedKey About.Title}" Style="{StaticResource FuseSettingCategoryTitle}" Margin="0,0,0,14" />
+                            <Border x:Name="AboutContentHost" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            </ScrollViewer>
+            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderDefaultShade014}" BorderThickness="0,1,0,0" Background="{DynamicResource BackgroundSecondaryShade004}" CornerRadius="{DynamicResource CornerShape011}" ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="20,0">
+                    <Button Content="{secondary:LocalizedKey Common.Cancel}" Style="{StaticResource FuseSettingsButton}" Margin="0,0,8,0" Click="Cancel_OnClick" />
+                    <Button Content="{secondary:LocalizedKey Common.Save}" Style="{StaticResource FuseSettingsButton}" Background="{DynamicResource AccentPrimaryShade003}" BorderBrush="{DynamicResource AccentPrimaryShade003}" Foreground="{DynamicResource TextOnAccentShade001}" FontWeight="SemiBold" Click="Save_OnClick" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

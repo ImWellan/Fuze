@@ -1,0 +1,52 @@
+<Window x:Class="FusePlayer.Dialogs.PairedDeviceAccessDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:FusePlayer.Services" s:SecondaryWindowService.Managed="True"
+        Title="{s:LocalizedKey Settings.Devices.EditAccess}" Width="580" SizeToContent="Height" MaxHeight="710"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Height="44" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="DragHeader">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Width="44" Height="42" Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" AutomationProperties.Name="{s:LocalizedKey Settings.Devices.Cancel}"
+                            Click="Cancel_OnClick" />
+                    <TextBlock Text="{s:LocalizedKey Settings.Devices.EditAccess}" Style="{StaticResource SecondaryDialogTitle}"
+                               Margin="18,0,8,0" />
+                </DockPanel>
+            </Border>
+            <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="16,8,16,14">
+                <Button Content="{s:LocalizedKey Settings.Devices.Cancel}" Style="{StaticResource FuseSettingsButton}"
+                        IsCancel="True" Click="Cancel_OnClick" Margin="0,0,8,0" />
+                <Button Content="{s:LocalizedKey Settings.Devices.Save}" Style="{StaticResource FuseAccentButton}"
+                        Click="Save_OnClick" />
+            </WrapPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="18,12,18,6">
+                    <TextBlock x:Name="DeviceName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Text="{s:LocalizedKey Settings.Devices.Profile}" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4" />
+                    <ComboBox x:Name="Profile" Style="{StaticResource SecondaryDialogComboBox}" SelectionChanged="Profile_OnSelectionChanged"
+                              AutomationProperties.Name="{s:LocalizedKey Settings.Devices.Profile}">
+                        <ComboBoxItem x:Name="OwnerOption" Content="{s:LocalizedKey Settings.Devices.Owner}" />
+                        <ComboBoxItem Content="{s:LocalizedKey Settings.Devices.Guest}" />
+                    </ComboBox>
+                    <TextBlock x:Name="ProfileHint" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Text="{s:LocalizedKey Settings.Devices.Libraries}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,14,0,4" />
+                    <TextBlock Text="{s:LocalizedKey Settings.Devices.LibraryHint}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="NoLibraries" Text="{s:LocalizedKey Settings.Devices.NoLibraries}" Visibility="Collapsed"
+                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <StackPanel x:Name="LibraryChoices" Margin="0,4,0,0" />
+                    <StackPanel x:Name="GuestOptions" Margin="0,12,0,0">
+                        <CheckBox x:Name="Track" Style="{StaticResource FuseSettingsToggle}"
+                                  Content="{s:LocalizedKey Settings.Devices.Track}" Margin="0,0,0,6" />
+                        <CheckBox x:Name="AllowDownload" Style="{StaticResource FuseSettingsToggle}"
+                                  Content="{s:LocalizedKey Settings.Devices.Download}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

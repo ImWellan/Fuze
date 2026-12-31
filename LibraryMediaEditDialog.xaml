@@ -1,0 +1,282 @@
+<Window x:Class="FusePlayer.LibraryMediaEditDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FusePlayer.Controls"
+        Title="Modifier la fiche"
+        Width="760"
+        Height="640"
+        MinWidth="680"
+        MinHeight="560"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+
+        Background="Transparent"
+        FontFamily="Segoe UI Variable Text"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="EditLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade014}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+        </Style>
+        <Style x:Key="EditTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Background" Value="{DynamicResource SurfacePrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade010}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade015}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="CaretBrush" Value="{DynamicResource AccentPrimaryShade002}" />
+        </Style>
+        <Style x:Key="EditButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade010}" />
+            <Setter Property="Background" Value="{DynamicResource SurfacePrimaryShade012}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade016}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+        <Style x:Key="PrimaryEditButton" TargetType="Button" BasedOn="{StaticResource EditButton}">
+            <Setter Property="Background" Value="{DynamicResource AccentPrimaryShade002}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentShade003}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryShade002}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </Window.Resources>
+
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="60" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Margin="18,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Modifier la fiche"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1"
+                            Width="44"
+                            Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;"
+                            ToolTip="Fermer"
+                            Click="Close_OnClick" />
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="20,16,20,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                        <TextBlock Text="{secondary:LocalizedKey MediaDetail.Edit.MainTitle}" Style="{StaticResource EditLabel}" />
+                        <TextBox x:Name="MainTitleTextBox" Style="{StaticResource SecondaryDialogTextBox}" />
+                        <TextBlock Text="Nom utilisé pour l’affichage de la fiche."
+                                   Foreground="{DynamicResource TextSecondaryShade015}"
+                                   FontSize="10.5"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="2">
+                        <TextBlock Text="Nom dans la liste" Style="{StaticResource EditLabel}" />
+                        <TextBox x:Name="SortTitleTextBox" Style="{StaticResource SecondaryDialogTextBox}" />
+                        <TextBlock Text="Utilisé pour le classement alphabétique."
+                                   Foreground="{DynamicResource TextSecondaryShade015}"
+                                   FontSize="10.5"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
+                                Margin="0,18,0,0">
+                        <TextBlock Text="Informations" Style="{StaticResource EditLabel}" />
+                        <TextBox x:Name="OverviewTextBox"
+                                 Style="{StaticResource SecondaryDialogTextBox}"
+                                 Height="Auto"
+                                 MinHeight="82"
+                                 MaxHeight="120"
+                                 Padding="10,8"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" />
+                        <TextBlock Text="Résumé affiché dans la fiche du média."
+                                   Foreground="{DynamicResource TextSecondaryShade015}"
+                                   FontSize="10.5"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,22,0,0">
+                        <TextBlock Text="{secondary:LocalizedKey MediaDetail.Edit.Artwork}" Foreground="{DynamicResource IconAccentBrush}" FontSize="13" FontWeight="SemiBold" />
+                        <TextBlock Text="Choisissez une image ou glissez-la directement dans sa zone."
+                                   Foreground="{DynamicResource TextSecondaryShade016}" FontSize="11" Margin="0,4,0,10" />
+                        <TextBlock Text="{secondary:LocalizedKey MediaDetail.Edit.Poster}" Style="{StaticResource EditLabel}"
+                                   HorizontalAlignment="Center" />
+                        <Border x:Name="PosterDropZone"
+                                Width="270"
+                                Height="260"
+                                HorizontalAlignment="Center"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="0"
+                                AllowDrop="True"
+                                DragOver="ArtworkDropZone_OnDragOver"
+                                Drop="PosterDropZone_OnDrop">
+                            <Grid>
+                                <Image x:Name="PosterPreview"
+                                       Width="250"
+                                       Height="250"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Stretch="Uniform" />
+                                <TextBlock x:Name="PosterPlaceholder"
+                                           Text="Déposer une affiche ici"
+                                           Foreground="{DynamicResource TextSecondaryShade015}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <WrapPanel Orientation="Horizontal"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,0">
+                            <Button Content="{secondary:LocalizedKey MediaDetail.Edit.TmdbPosters}"
+                                    Style="{StaticResource EditButton}"
+                                    Click="LoadPosterTmdb_OnClick" />
+                            <Button Content="Ajouter une affiche"
+                                    Style="{StaticResource EditButton}"
+                                    Click="ChoosePoster_OnClick" />
+                                    <Button Content="Image par défaut"
+                                            Style="{StaticResource EditButton}"
+                                            Click="RestorePoster_OnClick" />
+                        </WrapPanel>
+                        <controls:ArtworkOptionsGallery x:Name="PosterGallery" Height="275" Margin="0,8,0,0"
+                                                         AutomationProperties.Name="{secondary:LocalizedKey MediaDetail.Edit.TmdbPosters}" />
+                        <TextBlock x:Name="PosterTmdbStatusText"
+                                   Foreground="{DynamicResource TextSecondaryShade015}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                        <TextBlock x:Name="PosterPathText"
+                                   Foreground="{DynamicResource TextSecondaryShade015}"
+                                   FontSize="10"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,5,0,0" />
+
+                        <StackPanel x:Name="BackdropSection">
+                            <TextBlock Text="Fond d’écran"
+                                       Style="{StaticResource EditLabel}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,22,0,5" />
+                            <Border x:Name="BackdropDropZone"
+                                    Height="180"
+                                    HorizontalAlignment="Center"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="0"
+                                    AllowDrop="True"
+                                    DragOver="ArtworkDropZone_OnDragOver"
+                                    Drop="BackdropDropZone_OnDrop">
+                                <Grid>
+                                    <Image x:Name="BackdropPreview" Stretch="Uniform" />
+                                    <TextBlock x:Name="BackdropPlaceholder"
+                                               Text="Déposer un fond ici"
+                                               Foreground="{DynamicResource TextSecondaryShade015}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                            </Border>
+                            <WrapPanel Orientation="Horizontal"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,8,0,0">
+                                <Button Content="{secondary:LocalizedKey MediaDetail.Edit.TmdbBackdrops}"
+                                        Style="{StaticResource EditButton}"
+                                        Click="LoadBackdropTmdb_OnClick" />
+                                <Button Content="Ajouter un fond"
+                                        Style="{StaticResource EditButton}"
+                                        Click="ChooseBackdrop_OnClick" />
+                                <Button Content="Image par défaut"
+                                        Style="{StaticResource EditButton}"
+                                        Click="RestoreBackdrop_OnClick" />
+                            </WrapPanel>
+                            <controls:ArtworkOptionsGallery x:Name="BackdropGallery" Height="175" Margin="0,8,0,0"
+                                                             AutomationProperties.Name="{secondary:LocalizedKey MediaDetail.Edit.TmdbBackdrops}" />
+                            <TextBlock x:Name="BackdropTmdbStatusText"
+                                       Foreground="{DynamicResource TextSecondaryShade015}"
+                                       FontSize="10"
+                                       TextWrapping="Wrap"
+                                       Margin="0,4,0,0" />
+                            <TextBlock x:Name="BackdropPathText"
+                                       Foreground="{DynamicResource TextSecondaryShade015}"
+                                       FontSize="10"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,5,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,22,0,0">
+                        <TextBlock Text="Informations" Foreground="{DynamicResource IconAccentBrush}" FontSize="13" FontWeight="SemiBold" />
+                        <Border Background="{DynamicResource SurfacePrimaryShade013}"
+                                BorderBrush="{DynamicResource BorderDefaultShade017}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource CornerShape003}"
+                                Padding="10"
+                                Margin="0,8,0,0">
+                            <TextBlock x:Name="MediaInformationText"
+                                       Foreground="{DynamicResource TextSecondaryShade017}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <Border Grid.Row="2"
+                    Background="{DynamicResource SurfacePrimaryShade014}"
+                    BorderBrush="{DynamicResource BorderDefaultShade017}"
+                    BorderThickness="0,1,0,0">
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="20,0">
+                    <Button Content="Annuler"
+                            Style="{StaticResource EditButton}"
+                            Width="100"
+                            Click="Close_OnClick" />
+                    <Button x:Name="SaveButton" Content="Enregistrer les modifications"
+                            Style="{StaticResource PrimaryEditButton}"
+                            Width="210"
+                            Margin="0"
+                            Click="Save_OnClick" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

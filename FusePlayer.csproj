@@ -1,0 +1,139 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>Assets\Fuse.ico</ApplicationIcon>
+    <AssemblyName>Fuze</AssemblyName>
+    <AssemblyTitle>Fuze</AssemblyTitle>
+    <Product>Fuze</Product>
+    <Copyright>Copyright © 2026 ImWeLLaN — contributions originales / original contributions</Copyright>
+    <RootNamespace>FusePlayer</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- La version de développement utilise le runtime .NET installé et ne
+         déballe rien au démarrage. Une publication autonome en dossier pourra
+         être produite séparément pour la distribution publique. -->
+    <!-- La version de travail doit démarrer même sur un PC sans runtime .NET
+         préinstallé; le runtime x64 est inclus lors de la publication. -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <FuzeDistributionChannel Condition="'$(FuzeDistributionChannel)' == ''">development</FuzeDistributionChannel>
+    <DefineConstants Condition="'$(FuzeDistributionChannel)' == 'site-stable' Or '$(FuzeDistributionChannel)' == 'setup-preview'">$(DefineConstants);FUZE_WINDOWS_SETUP</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="FuzeOpenSubtitlesApiKey" Value="$(FUZE_OPENSUBTITLES_API_KEY)"
+                      Condition="'$(FUZE_OPENSUBTITLES_API_KEY)' != ''" />
+    <AssemblyMetadata Include="FuzeDistributionChannel" Value="$(FuzeDistributionChannel)" />
+    <EmbeddedResource Include="Resources\FuzeWindowsReleasePublicKey.txt" LogicalName="Fuze.Windows.ReleasePublicKey.v1" />
+    <Compile Remove="artifacts\**\*.cs" />
+    <!-- Source snapshots are evidence, never additional WPF windows/resources. -->
+    <Page Remove="artifacts\**\*.xaml" />
+    <ApplicationDefinition Remove="artifacts\**\*.xaml" />
+    <Compile Remove="BuildTools\**\*.cs" />
+    <Compile Remove="Services\SetupTaskbarPin.cs" Condition="'$(FuzeDistributionChannel)' != 'site-stable' And '$(FuzeDistributionChannel)' != 'setup-preview'" />
+    <None Remove="FuzeMobile\**\*" />
+    <Compile Remove="FuzeLibrary\**\*.cs" />
+    <Compile Remove="FuzeLibraryHost\**\*.cs" />
+    <Compile Remove="FuzeRelay\**\*.cs" />
+    <None Remove="FuzeRelay\**\*" />
+    <EmbeddedResource Remove="FuzeLibrary\**\*" />
+    <EmbeddedResource Remove="FuzeLibraryHost\**\*" />
+    <None Remove="FuzeLibrary\**\*" />
+    <None Remove="FuzeLibraryHost\**\*" />
+    <None Remove="Assets\Fuse.ico" />
+    <None Remove="Assets\FuseLogo.png" />
+    <None Remove="Assets\FuseTransparentLogo.png" />
+    <Resource Include="Assets\Fuse.ico" />
+    <Resource Include="Assets\FuseLogo.png" />
+    <Resource Include="Assets\FuseTransparentLogo.png" />
+    <Resource Include="Assets\Tmdb\tmdb-blue-square.png" />
+    <Resource Include="Assets\Branding\FuseLetter.png" />
+    <Resource Include="Assets\Branding\FuseArrowMask.png" />
+    <Resource Include="Assets\Branding\FuseArrowLight.png" />
+    <Resource Include="Assets\Flags\*.png" />
+    <None Update="Assets\Flags\LICENSE-flag-icons.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="WebRtcVadSharp" Version="1.3.2" GeneratePathProperty="true" ExcludeAssets="build" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\DesktopCast\index.html" LogicalName="Fuze.DesktopCast.index.html" />
+    <EmbeddedResource Include="Assets\DesktopCast\control.js" LogicalName="Fuze.DesktopCast.control.js" />
+    <EmbeddedResource Include="Assets\DesktopCast\style.css" LogicalName="Fuze.DesktopCast.style.css" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Native\libmpv-2.dll"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true"
+             Link="libmpv-2.dll" />
+    <Content Include="Native\ffmpeg.exe"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true"
+             Link="Tools\ffmpeg.exe" />
+    <Content Include="Native\vulkan-1.dll"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true"
+             Link="Runtime\Vulkan\vulkan-1.dll" />
+    <None Update="tools\RegisterFuzeStartMenu.ps1"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="tools\ManageFuzeRelayStartup.ps1"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="THIRD-PARTY-NOTICES.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="LICENSE.txt;ATTRIBUTION.txt;COPYRIGHT.txt;THIRD-PARTY-SOURCE-MANIFEST.md;Licenses\GPL-3.0.txt;Licenses\Native\**\*;Licenses\Windows\**\*"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="Licenses\Fluent-System-Icons-MIT.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="Licenses\mpv-Copyright.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="Licenses\GPL-2.0.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="Licenses\WebRtcVadSharp.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PkgWebRtcVadSharp)\build\win-x64\native\WebRtcVad.dll"
+             Link="WebRtcVad.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <!-- Build-only generation from the archived official artwork; never runs Fuse.
+       Static icons and live WPF logos share the same separated F/arrow layers. -->
+  <Target Name="GenerateFuseBranding" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="Assets\Branding\Source\FuseOriginal.png;BuildTools\FuseBranding\Program.cs;BuildTools\FuseBranding\FuseBranding.csproj;Services\FuseLogoArtwork.cs;Themes\ThemeResources.xaml"
+          Outputs="Assets\Fuse.ico;Assets\FuseLogo.png;Assets\FuseTransparentLogo.png;Assets\Branding\FuseLetter.png;Assets\Branding\FuseArrowMask.png;Assets\Branding\FuseArrowLight.png">
+    <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)\BuildTools\FuseBranding\FuseBranding.csproj&quot; --configuration Release -- &quot;$(MSBuildProjectDirectory)\Assets\Branding\Source\FuseOriginal.png&quot; &quot;$(MSBuildProjectDirectory)\Assets&quot; &quot;$(MSBuildProjectDirectory)\Themes\ThemeResources.xaml&quot;" />
+  </Target>
+</Project>

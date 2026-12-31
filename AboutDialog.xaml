@@ -1,0 +1,72 @@
+<Window x:Class="FusePlayer.AboutDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FusePlayer.Controls"
+        Title="{secondary:LocalizedKey About.Title}"
+        Width="640" Height="640"
+        MinWidth="580" MinHeight="560"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+
+        Background="Transparent"
+        Cursor="Arrow"
+        PreviewKeyDown="Window_OnPreviewKeyDown"
+        FontFamily="Segoe UI Variable Text">
+    <Border Style="{StaticResource SecondaryDialogSurface}"
+            SnapsToDevicePixels="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="18,0,8,0"
+                               Text="{secondary:LocalizedKey About.Title}"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1"
+                            Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;"
+                            ToolTip="{secondary:LocalizedKey Common.Close}"
+                            Click="Close_OnClick" />
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1"
+                          Margin="22,20,22,10"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer.Resources>
+                    <!-- Force le gabarit Fuse : le pouce reste une pastille arrondie
+                         même lorsque le ScrollViewer est créé par son modèle WPF. -->
+                    <Style TargetType="{x:Type ScrollBar}"
+                           BasedOn="{StaticResource FuzeScrollBar}" />
+                </ScrollViewer.Resources>
+                <controls:AboutFuzeView x:Name="AboutContent" />
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2"
+                        Margin="22,0,22,18"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <Button Content="{secondary:LocalizedKey Common.Close}"
+                        Style="{StaticResource TextButton}"
+                        IsDefault="True"
+                        Click="Close_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

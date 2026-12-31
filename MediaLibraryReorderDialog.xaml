@@ -1,0 +1,121 @@
+<Window x:Class="FusePlayer.MediaLibraryReorderDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FusePlayer.Controls"
+        Title="Réorganiser les médiathèques"
+        Width="500"
+        MinWidth="500"
+        SizeToContent="Height"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+
+        Background="Transparent"
+        FontFamily="Segoe UI Variable Text"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="ReorderButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+        </Style>
+    </Window.Resources>
+
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="62" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Margin="18,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Réorganiser les médiathèques"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1"
+                            Width="44"
+                            Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;"
+                            Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="20,16,20,5">
+                <TextBlock Text="Glissez une médiathèque pour modifier son ordre."
+                           Foreground="{DynamicResource TextSecondaryShade021}"
+                           FontSize="11.5"
+                           Margin="0,0,0,10" />
+                <ListBox x:Name="LibrariesListBox"
+                         Style="{StaticResource FuseReorderListStyle}"
+                         ScrollViewer.CanContentScroll="False"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="32">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="28" />
+                                    <ColumnDefinition Width="30" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:FuseReorderHandle />
+                                <Border Grid.Column="1" Width="24"
+                                        Height="24"
+                                        Background="{DynamicResource SurfacePrimaryShade043}"
+                                        BorderBrush="{DynamicResource BorderDefaultShade047}"
+                                        BorderThickness="1"
+                                        CornerRadius="{DynamicResource CornerShape004}"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding CoverIcon}"
+                                               Foreground="{DynamicResource IconAccentBrush}"
+                                               FontFamily="Segoe UI Emoji"
+                                               FontSize="14"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="2"
+                                            Margin="6,0,0,0"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}"
+                                               FontSize="13"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ElementCountLabel}"
+                                               Foreground="{DynamicResource TextSecondaryShade021}"
+                                               FontSize="11"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="20,5,20,16">
+                <Button Content="Annuler"
+                        Style="{StaticResource ReorderButton}"
+                        Margin="0,0,8,0"
+                        Click="Cancel_OnClick" />
+                <Button Content="Enregistrer"
+                        Style="{StaticResource ReorderButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}"
+                        BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade003}"
+                        FontWeight="SemiBold"
+                        Click="Save_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

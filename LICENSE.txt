@@ -1,0 +1,46 @@
+Fuze Windows — licence du code original / original code license
+==============================================================
+
+Copyright © 2026 ImWeLLaN — contributions originales / original contributions.
+
+FR
+--
+Les contributions originales à Fuze Windows pour lesquelles ImWeLLaN
+détient les droits nécessaires sont mises à disposition selon la GNU General
+Public License, version 3 ou, à votre choix, toute version ultérieure.
+Le texte intégral de la version 3 est dans Licenses/GPL-3.0.txt.
+
+Vous pouvez utiliser, modifier et redistribuer le code concerné selon les
+conditions de cette licence. Il est fourni sans garantie, dans les limites
+prévues par la loi.
+
+Pour les éléments originaux identifiés dans les sources, les conditions
+supplémentaires d’attribution et d’identification d’origine de la section 7
+figurent dans ATTRIBUTION.txt. Elles n’annulent pas les permissions déjà
+accordées séparément sur des versions antérieures.
+
+Ce fichier ne change ni les licences ni les titulaires des composants
+tiers. Un fichier compilé peut réunir des contributions de plusieurs
+titulaires. Voir THIRD-PARTY-NOTICES.txt et Licenses/. Les éléments dont la
+provenance est encore en cours de revue ne sont pas déclarés couverts par
+un droit d’ImWeLLaN au seul motif qu’ils figurent dans ce dépôt ou ce paquet.
+
+EN
+--
+Original contributions to Fuze for Windows for which ImWeLLaN holds the
+necessary rights are licensed under the GNU General Public License, version
+3 or, at your option, any later version. The full text of version 3 is in
+Licenses/GPL-3.0.txt.
+
+You may use, modify and redistribute the covered code under that license.
+It is provided without warranty to the extent permitted by law.
+
+For original material identified in the source files, the additional
+attribution and origin terms under section 7 are in ATTRIBUTION.txt. They
+do not revoke permissions already granted separately for earlier versions.
+
+This notice does not change the licenses or owners of third-party material.
+A compiled file can contain contributions from more than one rights holder.
+See THIRD-PARTY-NOTICES.txt and Licenses/. Material whose provenance is
+still under review is not claimed by ImWeLLaN merely because it appears
+in this repository or package.

@@ -1,0 +1,163 @@
+<Window x:Class="FusePlayer.TmdbSettingsDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configurer TMDB"
+        Width="570" Height="500" SizeToContent="Manual"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable Text"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="TmdbTextButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="16,0" />
+        </Style>
+        <Style x:Key="TmdbPasswordBox" TargetType="PasswordBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundPrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade001}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade004}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CaretBrush" Value="{DynamicResource AccentPrimaryShade003}" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style x:Key="TmdbBodyText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryShade021}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="TmdbPrimaryButton" TargetType="Button" BasedOn="{StaticResource TmdbTextButton}">
+            <Setter Property="Background" Value="{DynamicResource AccentPrimaryShade001}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentShade002}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </Window.Resources>
+
+    <Border Style="{StaticResource SecondaryDialogSurface}" SnapsToDevicePixels="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="66" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="18,0,8,0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Fermer" Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="24,16,24,4">
+                <TextBlock Text="THE MOVIE DATABASE" Foreground="{DynamicResource IconAccentBrush}"
+                           FontSize="12" FontWeight="SemiBold" />
+                <WrapPanel Margin="0,10,0,0">
+                    <Button Content="Créer un compte TMDB" Style="{StaticResource TmdbTextButton}"
+                            Margin="0,0,8,6" Click="CreateAccount_OnClick" />
+                    <Button x:Name="HelpButton" Content="Comment connecter TMDB ?" Style="{StaticResource TmdbTextButton}"
+                            Margin="0,0,0,6" Click="Help_OnClick" />
+                </WrapPanel>
+            </StackPanel>
+
+            <ScrollViewer x:Name="BodyViewport" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+              <StackPanel Margin="24,4,24,8">
+                <StackPanel x:Name="ReminderDescription" Visibility="Collapsed">
+                    <TextBlock Text="Voulez-vous configurer TMDB ?"
+                               Foreground="{DynamicResource TextPrimaryShade004}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6,0,0"
+                               Text="Ajoutez votre jeton TMDB pour récupérer les fiches, affiches et informations des films et séries. Vous pouvez continuer à utiliser Fuze sans jeton."
+                               Style="{StaticResource TmdbBodyText}" />
+                </StackPanel>
+                <TextBlock x:Name="FormDescription"
+                           Text="Collez votre jeton d’accès en lecture TMDB pour associer vos médias aux fiches de films et séries."
+                           Style="{StaticResource TmdbBodyText}" />
+
+                <Border x:Name="HelpPanel" Visibility="Collapsed" Margin="0,10,0,8" Padding="14,11"
+                        Background="{DynamicResource BackgroundPrimaryShade019}"
+                        BorderBrush="{DynamicResource BorderDefaultShade019}" BorderThickness="1"
+                        CornerRadius="{DynamicResource CornerShape004}">
+                    <StackPanel>
+                        <TextBlock Text="1. Créez un compte TMDB, confirmez votre adresse courriel, puis connectez-vous sur le site."
+                                   Style="{StaticResource TmdbBodyText}" />
+                        <TextBlock Margin="0,7,0,0"
+                                   Text="2. Dans les paramètres API de votre compte, demandez un accès API si vous n’en avez pas déjà un."
+                                   Style="{StaticResource TmdbBodyText}" />
+                        <Button Margin="0,8,0,0" HorizontalAlignment="Left" Content="Ouvrir les paramètres API de TMDB"
+                                Style="{StaticResource TmdbTextButton}" Click="OpenApiSettings_OnClick" />
+                        <TextBlock Margin="0,9,0,0"
+                                   Text="3. Copiez « API Read Access Token » (jeton d’accès en lecture). Collez-le dans Fuze et cliquez sur Enregistrer. N’utilisez ni votre mot de passe TMDB ni la clé API v3."
+                                   Style="{StaticResource TmdbBodyText}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel x:Name="TokenForm" Margin="0,8,0,0">
+                    <TextBlock x:Name="TokenLabel" Text="{secondary:LocalizedKey Settings.Tmdb.ReadAccessToken}" Foreground="{DynamicResource TextPrimaryShade004}"
+                               FontSize="12.5" />
+                    <PasswordBox x:Name="TokenPasswordBox" Margin="0,7,0,0"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=TokenLabel}"
+                                 Style="{StaticResource TmdbPasswordBox}" />
+                    <TextBlock x:Name="SavedTokenStateText" Margin="0,7,0,0"
+                               AutomationProperties.LiveSetting="Polite"
+                               Foreground="{DynamicResource TextSecondaryShade035}" FontSize="12" TextWrapping="Wrap" />
+
+                    <Border Margin="0,12,0,0" Padding="12,10" Background="{DynamicResource BackgroundPrimaryShade019}"
+                            BorderBrush="{DynamicResource BorderDefaultShade019}" BorderThickness="1" CornerRadius="{DynamicResource CornerShape004}">
+                        <TextBlock Text="Le jeton est chiffré par Windows et conservé uniquement dans les données locales de cet utilisateur. Il n’est pas exporté avec les paramètres, inclus dans Fuze, ni envoyé ailleurs que vers TMDB."
+                                   Foreground="{DynamicResource TextSecondaryShade049}" FontSize="10.8" TextWrapping="Wrap" />
+                    </Border>
+
+                    <TextBlock Margin="0,13,0,0"
+                               Text="TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB."
+                               Foreground="{DynamicResource TextSecondaryShade022}" FontSize="10.2" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ReminderToggleLabel" VerticalAlignment="Center"
+                               Text="Ne plus me proposer la configuration au démarrage" Style="{StaticResource TmdbBodyText}" />
+                    <CheckBox x:Name="SuppressReminderToggle" Grid.Column="1" Margin="12,0,0,0"
+                              AutomationProperties.LabeledBy="{Binding ElementName=ReminderToggleLabel}"
+                              Style="{StaticResource FuseSettingsToggle}" Click="SuppressReminder_OnClick" />
+                </Grid>
+                <TextBlock x:Name="ActionErrorText" Visibility="Collapsed" Margin="0,7,0,0"
+                           AutomationProperties.LiveSetting="Polite" Style="{StaticResource TmdbBodyText}" />
+              </StackPanel>
+            </ScrollViewer>
+
+            <Grid Grid.Row="3" Margin="24,10,24,18">
+                <StackPanel x:Name="ReminderActions" Orientation="Horizontal" HorizontalAlignment="Right" Visibility="Collapsed">
+                    <Button x:Name="LaterButton" Content="Plus tard" Style="{StaticResource TmdbTextButton}"
+                            Margin="0,0,8,0" Click="Cancel_OnClick" />
+                    <Button Content="Configurer TMDB" Style="{StaticResource TmdbPrimaryButton}" Click="Configure_OnClick" />
+                </StackPanel>
+                <StackPanel x:Name="FormActions" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="RemoveTokenButton" Content="Supprimer le jeton" Style="{StaticResource TmdbTextButton}"
+                            Margin="0,0,8,0" Click="RemoveToken_OnClick" />
+                    <Button Content="Annuler" Style="{StaticResource TmdbTextButton}"
+                            Margin="0,0,8,0" Click="Cancel_OnClick" />
+                    <Button Content="Enregistrer" Style="{StaticResource TmdbPrimaryButton}" Click="Save_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

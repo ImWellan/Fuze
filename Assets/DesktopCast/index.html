@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Fuze · Chromecast</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="control.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h18v14h-8M3 11a7 7 0 0 1 7 7M3 14a4 4 0 0 1 4 4M3 18h.3"/></svg></span><span>Fuze / Google Cast</span></header>
+    <h1 id="title">Chromecast</h1>
+    <p id="intro"></p>
+    <section aria-labelledby="quality-label">
+      <label id="quality-label" for="quality"></label>
+      <select id="quality" disabled></select>
+      <p id="quality-hint"></p>
+      <div class="actions">
+        <button id="connect" class="primary" disabled></button>
+        <button id="early" class="primary" hidden></button>
+        <button id="stop" disabled></button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <progress id="progress" max="100" hidden></progress>
+      <div id="playback" hidden>
+        <label class="sr" id="seek-label" for="seek"></label>
+        <input id="seek" type="range" min="0" max="1" value="0" step="1">
+        <div class="actions"><button id="toggle"></button><span id="time"></span></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

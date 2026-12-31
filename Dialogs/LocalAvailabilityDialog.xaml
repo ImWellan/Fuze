@@ -1,0 +1,134 @@
+<Window x:Class="FusePlayer.LocalAvailabilityDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:secondary="clr-namespace:FusePlayer.Services"
+        secondary:SecondaryWindowService.Managed="True"
+        Title="Disponibilité locale"
+        Width="660" Height="620" MinWidth="460" MinHeight="340"
+        WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="DISPONIBILITÉ LOCALE" Margin="18,0,8,0"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Fermer" Click="Close_OnClick" />
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="20,18,20,12">
+                <TextBlock x:Name="EntityText" Foreground="{DynamicResource TextPrimary}"
+                           FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="StatusText" Margin="0,6,0,0"
+                           Foreground="{DynamicResource IconAccentBrush}" FontSize="14"
+                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Margin="0,8,0,0" FontSize="12"
+                           Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                           Text="Données Fuze seulement; la présence du fichier vidéo est distincte." />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="2" Margin="20,0,20,0" Focusable="False"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto" CanContentScroll="False">
+                <StackPanel>
+                    <Border x:Name="ExplanationPanel" Margin="0,0,0,12" Padding="12"
+                            Background="{DynamicResource SurfacePrimary}"
+                            BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                            CornerRadius="{DynamicResource ControlCornerRadius}">
+                        <TextBlock x:Name="ExplanationText" FontSize="12.5"
+                                   Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                    </Border>
+                    <ItemsControl x:Name="AvailabilityItems" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,8" Padding="12,10"
+                                        Background="{DynamicResource SurfacePrimary}"
+                                        BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                        CornerRadius="{DynamicResource ControlCornerRadius}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding DisplayName, Mode=OneWay}" FontSize="13"
+                                                       FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimary}" />
+                                            <TextBlock Text="{Binding DisplayDetail, Mode=OneWay}" FontSize="12"
+                                                       Margin="0,4,0,0" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondary}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <Trigger Property="Text" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Top" FontSize="12" Text="{Binding DisplayStatusLabel, Mode=OneWay}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Ready, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Success}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsUnavailableAtSource, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SynchronizationState, Mode=OneWay}" Value="Failed">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Error}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SynchronizationState, Mode=OneWay}" Value="Unknown">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SynchronizationState, Mode=OneWay}" Value="Synchronizing">
+                                                            <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <WrapPanel Grid.Row="3" HorizontalAlignment="Right" Margin="12,10,20,14">
+                <Button x:Name="TasksButton" Content="Ouvrir le Centre des tâches"
+                        Style="{StaticResource TextButton}" Margin="8,4,0,0" Height="34"
+                        Visibility="Collapsed" Click="Tasks_OnClick" />
+                <Button x:Name="SyncButton" Content="Synchroniser les données manquantes"
+                        Style="{StaticResource TextButton}" Margin="8,4,0,0" Height="34"
+                        Visibility="Collapsed" Click="Sync_OnClick"
+                        ToolTip="Traiter uniquement les données récupérables manquantes ou à réessayer. Les données non disponibles à la source sont exclues." />
+                <Button Content="Fermer" Style="{StaticResource TextButton}"
+                        Margin="8,4,0,0" Height="34" MinWidth="88"
+                        IsDefault="True" IsCancel="True" Click="Close_OnClick" />
+            </WrapPanel>
+        </Grid>
+    </Border>
+</Window>

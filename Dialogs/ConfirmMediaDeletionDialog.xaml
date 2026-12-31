@@ -1,0 +1,102 @@
+<Window x:Class="FusePlayer.ConfirmMediaDeletionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:secondary="clr-namespace:FusePlayer.Services"
+        secondary:SecondaryWindowService.Managed="True"
+        Title="Confirmer la suppression du média"
+        Width="720" MinWidth="360" MinHeight="260" MaxHeight="820"
+        SizeToContent="Height" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="DialogTitleText" Text="Confirmer la suppression du média" Margin="18,0,8,0"
+                               TextTrimming="CharacterEllipsis"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Annuler"
+                            AutomationProperties.Name="Annuler et fermer la confirmation"
+                            Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <!-- Only the body scrolls. Title/X and the decision buttons never
+                 become part of a large scrollable confirmation message. -->
+            <ScrollViewer x:Name="DetailsViewport" Grid.Row="1" Margin="22,18,22,8"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          CanContentScroll="False" Focusable="False">
+                <StackPanel>
+                    <TextBlock Text="{secondary:LocalizedKey Library.Catalogue.ConfirmRemoval}"
+                               Foreground="{DynamicResource TextPrimary}" FontSize="17"
+                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ConfirmationMessageText" Margin="0,8,0,0" FontSize="12.5" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimary}"
+                               Text="Êtes-vous sûr que ce fichier a bien été supprimé de votre médiathèque ? Fuze retirera les données liées à ce fichier de son catalogue." />
+                    <TextBlock x:Name="FileCountText" Margin="0,12,0,0" FontSize="13"
+                               FontWeight="SemiBold" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Warning}" />
+                    <TextBlock Margin="0,6,0,16" FontSize="12.5" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondary}"
+                               Text="Aucun fichier physique ne sera supprimé. Les séries, saisons, autres épisodes, personnes et images partagées sont préservés. Les sessions réellement mesurées restent dans l’historique local." />
+
+                    <ItemsControl x:Name="MediaItems" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,10" Padding="14,12"
+                                        Background="{DynamicResource SurfacePrimary}"
+                                        BorderBrush="{DynamicResource BorderDefault}" BorderThickness="1"
+                                        CornerRadius="{DynamicResource ControlCornerRadius}">
+                                    <StackPanel>
+                                        <TextBlock Text="Média" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondary}" />
+                                        <TextBlock Text="{Binding Media, Mode=OneWay}" Margin="0,4,0,2"
+                                                   FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimary}" />
+                                        <ItemsControl ItemsSource="{Binding Details, Mode=OneWay}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,10,0,0">
+                                                        <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextSecondary}" />
+                                                        <TextBlock Text="{Binding Value, Mode=OneWay}" Margin="0,4,0,0"
+                                                                   FontSize="12.5" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimary}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <WrapPanel Grid.Row="2" HorizontalAlignment="Right" Margin="14,4,22,18">
+                <Button x:Name="CancelButton" Content="Annuler" MinWidth="96"
+                        Margin="8,6,0,0" Padding="16,0" IsCancel="True"
+                        Style="{StaticResource TextButton}" Click="Cancel_OnClick" />
+                <Button Content="Confirmer" MinWidth="106" Margin="8,6,0,0" Padding="16,0"
+                        IsDefault="False" Style="{StaticResource DestructiveTextButton}"
+                        Click="Confirm_OnClick" />
+            </WrapPanel>
+        </Grid>
+    </Border>
+</Window>

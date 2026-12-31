@@ -1,0 +1,71 @@
+<UserControl x:Class="FusePlayer.Controls.StartupScreen"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FusePlayer.Controls"
+             xmlns:services="clr-namespace:FusePlayer.Services"
+             Focusable="True" IsTabStop="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.TabNavigation="Cycle"
+             UseLayoutRounding="True" SnapsToDevicePixels="True"
+             AutomationProperties.Name="Démarrage de Fuze">
+    <Grid x:Name="OpaqueSurface" Background="{DynamicResource VideoSurface}">
+        <Grid x:Name="BrandContent">
+            <!-- Equal flexible rows keep the animation at the client area's
+                 center. Slow/error text scrolls independently below the logo:
+                 even an invisible caption must not take part in centering. -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <!-- F remains white. Only the separate official arrow mask
+                 receives accent, breathing light and the energy sweep. -->
+            <Grid x:Name="BrandLogo" Grid.Row="1" Width="216" Height="216"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Opacity="0" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
+                <controls:FuseLogo x:Name="OfficialLogo" ArrowOpacity="0.42" />
+                <Border x:Name="LogoAccent" Background="{DynamicResource IconAccentBrush}" Opacity="0.16">
+                    <Border.OpacityMask><ImageBrush ImageSource="{x:Static services:FuseLogoArtwork.ArrowMask}" Stretch="Uniform" /></Border.OpacityMask>
+                </Border>
+                <Grid x:Name="Energy" Opacity="0.85">
+                    <Grid.OpacityMask><ImageBrush ImageSource="{x:Static services:FuseLogoArtwork.ArrowMask}" Stretch="Uniform" /></Grid.OpacityMask>
+                    <Border x:Name="EnergyColor" Background="{DynamicResource IconAccentBrush}">
+                        <Border.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35">
+                                <LinearGradientBrush.RelativeTransform>
+                                    <TranslateTransform x:Name="EnergySweep" X="-1.1" />
+                                </LinearGradientBrush.RelativeTransform>
+                                <GradientStop Color="Transparent" Offset="0.12" />
+                                <GradientStop Color="#18FFFFFF" Offset="0.34" />
+                                <GradientStop Color="White" Offset="0.48" />
+                                <GradientStop Color="#30FFFFFF" Offset="0.58" />
+                                <GradientStop Color="Transparent" Offset="0.82" />
+                            </LinearGradientBrush>
+                        </Border.OpacityMask>
+                    </Border>
+                </Grid>
+            </Grid>
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top">
+                <StackPanel Margin="28,26,28,28" MaxWidth="440" HorizontalAlignment="Center">
+                    <TextBlock x:Name="StartupMessage" Text="{Binding Message}" Visibility="Hidden"
+                               TextAlignment="Center" TextWrapping="Wrap" FontSize="14"
+                               Foreground="{DynamicResource TextOnImage}"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel x:Name="FailureActions" Visibility="Collapsed">
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextOnImage}" Margin="0,8,0,4">
+                            <Run Text="{services:LocalizedText 'Étape :'}" /><Run Text=" " /><Run Text="{Binding FailurePhaseLabel, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextOnImage}" Margin="0,0,0,12">
+                            <Run Text="{services:LocalizedText 'Diagnostic :'}" /><Run Text=" " /><Run Text="{Binding DiagnosticId, Mode=OneWay}" />
+                        </TextBlock>
+                        <Button Content="Réessayer" Click="Retry_OnClick" Padding="16,8" Margin="0,0,0,10" />
+                        <Button Content="Démarrer en mode sécurisé" Click="SafeMode_OnClick" Padding="16,8" Margin="0,0,0,10" />
+                        <Button Content="Ouvrir le diagnostic" Click="OpenDiagnostic_OnClick" Padding="16,8" Margin="0,0,0,10" />
+                        <Button Content="Copier le diagnostic" Click="CopyDiagnostic_OnClick" Padding="16,8" Margin="0,0,0,10" />
+                        <Button x:Name="CloseButton" Content="Fermer Fuze" Click="Close_OnClick" Padding="16,8" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

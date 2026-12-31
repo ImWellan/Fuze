@@ -1,0 +1,16 @@
+Fuze for Windows
+================
+
+Copyright © 2026 ImWeLLaN — original contributions to Fuze.
+Copyright © 2026 ImWeLLaN — contributions originales à Fuze.
+
+Third-party code, artwork and marks retain their respective owners and terms.
+See THIRD-PARTY-NOTICES.txt and Licenses/. For original Fuze contributions,
+see LICENSE.txt and ATTRIBUTION.txt. Nothing here revokes permissions
+already granted separately for earlier versions.
+
+Les composants, visuels et marques de tiers conservent leurs titulaires et
+conditions respectifs. Voir THIRD-PARTY-NOTICES.txt et Licenses/. Pour les
+contributions originales à Fuze, voir LICENSE.txt et ATTRIBUTION.txt.
+Cet avis n’annule aucune permission accordée séparément pour une version
+antérieure.

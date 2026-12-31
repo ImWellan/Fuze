@@ -1,0 +1,78 @@
+<Window x:Class="FusePlayer.ResumePlaybackDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Reprendre la lecture"
+        Width="520"
+        Height="248"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+
+        Background="Transparent"
+        Cursor="Arrow"
+        PreviewKeyDown="Window_OnPreviewKeyDown"
+        FontFamily="Segoe UI Variable Text">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="18,0,8,0"
+                               Text="Reprendre la lecture"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                </Grid>
+            </Border>
+
+            <TextBlock x:Name="MediaTitleText"
+                       Grid.Row="1"
+                       Margin="22,17,22,0"
+                       Foreground="{DynamicResource TextPrimaryShade001}"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="PositionText"
+                       Grid.Row="2"
+                       Margin="22,5,22,0"
+                       Foreground="{DynamicResource IconAccentBrush}"
+                       FontFamily="Cascadia Mono"
+                       FontSize="13" />
+            <TextBlock Grid.Row="3"
+                       Margin="22,7,22,0"
+                       Text="Souhaites-tu reprendre à cette position ou recommencer au début ?"
+                       Foreground="{DynamicResource TextSecondaryShade001}"
+                       FontSize="12.5"
+                       TextWrapping="Wrap" />
+
+            <StackPanel Grid.Row="4" Margin="22,16,22,18"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <Button Content="Recommencer"
+                        Style="{StaticResource TextButton}"
+                        Margin="0,0,9,0"
+                        Click="Restart_OnClick" />
+                <Button Content="Reprendre"
+                        Style="{StaticResource TextButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}"
+                        BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade002}"
+                        FontWeight="SemiBold"
+                        IsDefault="True"
+                        Click="Resume_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

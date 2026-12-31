@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FuzeWorker</AssemblyName>
+    <RootNamespace>FuzeWorker</RootNamespace>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="MediaLibraryData.cs" />
+    <!-- Le worker partage le même moteur TMDB et le même cache chiffré que
+         Fuze, mais l'exécute dans un processus séparé afin de ne jamais
+         monopoliser l'interface principale. -->
+    <Compile Include="..\Models\TmdbMediaMetadata.cs" Link="Models\TmdbMediaMetadata.cs" />
+    <Compile Include="..\Services\TmdbCredentialStore.cs" Link="Services\TmdbCredentialStore.cs" />
+    <Compile Include="..\Services\TmdbMetadataStore.cs" Link="Services\TmdbMetadataStore.cs" />
+    <Compile Include="..\Services\RenameDependencyOrder.cs" Link="Services\RenameDependencyOrder.cs" />
+    <Compile Include="..\Services\RenameCatalogueArchive.cs" Link="Services\RenameCatalogueArchive.cs" />
+    <Compile Include="..\Services\TmdbMetadataStore.Episodes.cs" Link="Services\TmdbMetadataStore.Episodes.cs" />
+    <Compile Include="..\Services\MediaRepository.cs" Link="Services\MediaRepository.cs" />
+    <Compile Include="..\Services\MediaRepository.PersonSource.cs" Link="Services\MediaRepository.PersonSource.cs" />
+    <Compile Include="..\Services\MediaRepository.UserState.cs" Link="Services\MediaRepository.UserState.cs" />
+    <Compile Include="..\Services\MediaIdentityService.cs" Link="Services\MediaIdentityService.cs" />
+    <Compile Include="..\Services\MediaFileFingerprint.cs" Link="Services\MediaFileFingerprint.cs" />
+    <Compile Include="..\Services\LibraryIndexStore.cs" Link="Services\LibraryIndexStore.cs" />
+    <Compile Include="..\Services\TmdbPersonStore.cs" Link="Services\TmdbPersonStore.cs" />
+    <Compile Include="..\Services\TmdbSyncCheckpointStore.cs" Link="Services\TmdbSyncCheckpointStore.cs" />
+    <Compile Include="..\Services\ActorArtworkCacheDeduplicator.cs" Link="Services\ActorArtworkCacheDeduplicator.cs" />
+    <Compile Include="..\Services\FuzeCatalogDatabase.cs" Link="Services\FuzeCatalogDatabase.cs" />
+    <Compile Include="..\Services\LibraryThumbnailStore.cs" Link="Services\LibraryThumbnailStore.cs" />
+    <Compile Include="..\Services\TmdbMetadataService.cs" Link="Services\TmdbMetadataService.cs" />
+    <Compile Include="..\Services\TmdbMetadataService.MovieSaga.cs" Link="Services\TmdbMetadataService.MovieSaga.cs" />
+    <Compile Include="..\Services\TmdbMetadataService.Artwork.cs" Link="Services\TmdbMetadataService.Artwork.cs" />
+    <Compile Include="..\Services\TmdbMetadataService.MovieAssociation.cs" Link="Services\TmdbMetadataService.MovieAssociation.cs" />
+    <Compile Include="..\Services\MovieAssociationMatchingService.cs" Link="Services\MovieAssociationMatchingService.cs" />
+    <Compile Include="..\Services\TmdbMetadataService.SeriesCollection.cs" Link="Services\TmdbMetadataService.SeriesCollection.cs" />
+    <Compile Include="..\Services\SeriesCollectionCompleteness.cs" Link="Services\SeriesCollectionCompleteness.cs" />
+    <Compile Include="..\Services\SeriesOfficialCounts.cs" Link="Services\SeriesOfficialCounts.cs" />
+    <Compile Include="..\Services\SeriesCollectionStore.cs" Link="Services\SeriesCollectionStore.cs" />
+    <Compile Include="..\Services\TmdbHttpTransport.cs" Link="Services\TmdbHttpTransport.cs" />
+    <Compile Include="..\Services\LocalArtworkFileWriter.cs" Link="Services\LocalArtworkFileWriter.cs" />
+    <Compile Include="..\Services\LocalEpisodeStructure.cs" Link="Services\LocalEpisodeStructure.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.cs" Link="Services\BackgroundTaskScheduler.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Playback.cs" Link="Services\BackgroundTaskScheduler.Playback.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Recovery.cs" Link="Services\BackgroundTaskScheduler.Recovery.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Opportunistic.cs" Link="Services\BackgroundTaskScheduler.Opportunistic.cs" />
+    <Compile Include="..\Services\BackgroundTaskScheduler.Tasks.cs" Link="Services\BackgroundTaskScheduler.Tasks.cs" />
+    <Compile Include="..\Services\BackgroundTaskElementResolver.cs" Link="Services\BackgroundTaskElementResolver.cs" />
+    <Compile Include="..\Services\FuzeStoragePaths.cs" Link="Services\FuzeStoragePaths.cs" />
+    <Compile Include="..\Services\StorageRootService.cs" Link="Services\StorageRootService.cs" />
+    <Compile Include="..\Services\CacheProfileService.cs" Link="Services\CacheProfileService.cs" />
+    <Compile Include="..\Services\CacheQuotaService.cs" Link="Services\CacheQuotaService.cs" />
+    <Compile Include="..\Services\NaturalTextComparer.cs" Link="Services\NaturalTextComparer.cs" />
+    <Compile Include="..\Services\MediaDurationProbe.cs" Link="Services\MediaDurationProbe.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
+  </ItemGroup>
+</Project>

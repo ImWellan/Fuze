@@ -1,0 +1,423 @@
+<Window x:Class="FusePlayer.TmdbAssociationDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FusePlayer"
+        Title="Modifier l’association TMDB"
+        Width="880" Height="680"
+        MinWidth="760" MinHeight="560"
+
+        ResizeMode="CanResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable Text"
+        Loaded="Window_OnLoaded"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Window.Resources>
+        <local:TmdbAssociationRuntimeLabelConverter x:Key="AssociationRuntimeLabel" />
+        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource SecondaryDialogComboBoxItem}" />
+        <Style x:Key="AssociationTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundPrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade001}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade004}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CaretBrush" Value="{DynamicResource AccentPrimaryShade003}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentPrimaryShade004}" />
+            <Setter Property="SelectionTextBrush" Value="{DynamicResource TextPrimaryShade001}" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style x:Key="AssociationComboBox" TargetType="ComboBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundPrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade003}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade004}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="DropDownToggle"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          Background="{TemplateBinding Background}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}">
+                                            <Grid>
+                                                <ContentPresenter Margin="10,0,30,0"
+                                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="Center"
+                                                                  Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+                                                <Path Width="9" Height="5"
+                                                      Margin="0,0,11,0"
+                                                      HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center"
+                                                      Fill="{TemplateBinding Foreground}"
+                                                      Data="M 0,0 L 9,0 L 4.5,5 Z" />
+                                            </Grid>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                        Background="{DynamicResource SurfacePrimaryShade005}"
+                                        BorderBrush="{DynamicResource BorderDefaultShade004}"
+                                        BorderThickness="1"
+                                        CornerRadius="{DynamicResource CornerShape018}"
+                                        SnapsToDevicePixels="True">
+                                    <ScrollViewer MaxHeight="240"
+                                                  CanContentScroll="True"
+                                                  VerticalScrollBarVisibility="Disabled"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  Background="{DynamicResource ScrollbarShade006}">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="DropDownToggle" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Background" Value="{DynamicResource SurfacePrimaryShade005}" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade003}" />
+                        <Setter Property="Padding" Value="10,8" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ComboItemBackground"
+                                            Background="{TemplateBinding Background}"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
+                                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                          VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="ComboItemBackground" Property="Background" Value="{DynamicResource SurfacePrimaryShade010}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="ComboItemBackground" Property="Background" Value="{DynamicResource SurfacePrimaryShade050}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AssociationButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="16,0" />
+        </Style>
+        <Style x:Key="AssociationListItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{DynamicResource SurfacePrimaryShade005}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade003}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource BorderDefaultShade053}" BorderThickness="1"
+                                CornerRadius="{DynamicResource CornerShape004}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade006}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimaryShade003}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade010}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimaryShade003}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="66" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="18,0,8,0" Text="Modifier l’association TMDB"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Fermer" Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="22,18,22,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" MinHeight="32" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Margin="0,0,0,12"
+                        Background="{DynamicResource SurfacePrimaryShade005}"
+                        BorderBrush="{DynamicResource BorderDefaultShade053}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource CornerShape004}"
+                        Padding="12,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.ColumnSpan="3" Text="Média à associer"
+                                   Foreground="{DynamicResource IconAccentBrush}"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold" />
+                        <StackPanel Grid.Row="1" Margin="0,4,12,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="CurrentMediaFileText"
+                                       Foreground="{DynamicResource TextPrimaryShade001}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock x:Name="ActualDurationText" Grid.Row="1" Grid.Column="1"
+                                   Text="Durée réelle : détection…" Margin="0,4,0,0"
+                                   VerticalAlignment="Center" FontSize="11.5"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{DynamicResource TextPrimaryShade004}" />
+                        <Button x:Name="UseActualDurationButton" Grid.Row="1" Grid.Column="2"
+                                Width="28" Height="28" Margin="8,4,0,0" Padding="0"
+                                VerticalAlignment="Center" IsEnabled="False"
+                                Style="{StaticResource FuseIconButton}"
+                                Foreground="{DynamicResource IconAccentBrush}"
+                                FontFamily="Segoe MDL2 Assets" FontSize="14" Content="&#xE8B5;"
+                                ToolTip="Utiliser la durée réelle du fichier"
+                                AutomationProperties.Name="Utiliser la durée réelle du fichier"
+                                Click="UseActualDuration_OnClick" />
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="122" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="105" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Titre" Foreground="{DynamicResource TextPrimaryShade004}" FontSize="11.5" />
+                        <TextBox x:Name="TitleSearchTextBox" Margin="0,6,0,0"
+                                 Style="{StaticResource SecondaryDialogTextBox}"
+                                 KeyDown="SearchTextBox_OnKeyDown" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Année" Foreground="{DynamicResource TextPrimaryShade004}" FontSize="11.5" />
+                        <TextBox x:Name="YearTextBox" Margin="0,6,0,0"
+                                 Style="{StaticResource SecondaryDialogTextBox}"
+                                 KeyDown="SearchTextBox_OnKeyDown" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Type de média" Foreground="{DynamicResource TextPrimaryShade004}" FontSize="11.5" />
+                        <ComboBox x:Name="MediaTypeComboBox" Margin="0,6,0,0"
+                                  MinWidth="0"
+                                  Style="{StaticResource SecondaryDialogComboBox}">
+                            <ComboBoxItem Tag="" Content="Tous" IsSelected="True" />
+                            <ComboBoxItem Tag="movie" Content="Film" />
+                            <ComboBoxItem Tag="tv" Content="Série" />
+                            <ComboBoxItem Tag="anime" Content="Animé" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                        <TextBlock Text="Durée saisie (min)" Foreground="{DynamicResource TextPrimaryShade004}" FontSize="11.5"
+                                   ToolTip="Durée enregistrée ou modifiée ici, distincte des durées des résultats TMDB." />
+                        <TextBox x:Name="DurationTextBox" Margin="0,6,0,0"
+                                 Style="{StaticResource SecondaryDialogTextBox}"
+                                 KeyDown="SearchTextBox_OnKeyDown" />
+                    </StackPanel>
+                    <Button Grid.Column="4" Margin="0,25,0,0" Content="Rechercher"
+                            Style="{StaticResource AssociationButton}"
+                            Background="{DynamicResource AccentPrimaryShade001}" BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                            Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
+                            Click="SearchButton_OnClick" />
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" Margin="2,0,0,0" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite"
+                               Foreground="{DynamicResource TextSecondaryShade021}" FontSize="11.5" TextWrapping="Wrap" />
+                    <Button x:Name="CancelSearchButton" Grid.Column="1" Content="Annuler la recherche"
+                            Style="{StaticResource TextButton}" Height="24" Margin="8,0,0,0" Padding="8,0"
+                            Visibility="Collapsed" Click="CancelSearch_OnClick" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="14,0,0,0">
+                        <Label Content="Trier par" Target="{Binding ElementName=ResultsSortComboBox}"
+                               VerticalAlignment="Center" Padding="0,0,8,0" FontSize="11.5"
+                               Foreground="{DynamicResource TextSecondaryShade021}" />
+                        <ComboBox x:Name="ResultsSortComboBox" Width="190" MinWidth="0" Height="32"
+                                  Style="{StaticResource SecondaryDialogComboBox}">
+                            <ComboBoxItem Tag="Relevance" Content="Pertinence" IsSelected="True" />
+                            <ComboBoxItem Tag="Title" Content="Titre" />
+                            <ComboBoxItem Tag="Year" Content="Année" />
+                            <ComboBoxItem Tag="TmdbRuntime" Content="Durée TMDB" />
+                            <ComboBoxItem Tag="EnteredDuration" Content="Écart · durée saisie" />
+                            <ComboBoxItem Tag="ActualDuration" Content="Écart · durée réelle" />
+                            <ComboBoxItem Tag="MatchScore" Content="Score de correspondance" />
+                            <ComboBoxItem Tag="AssociatedTitle" Content="Proximité du titre associé" />
+                        </ComboBox>
+                        <Button x:Name="ReverseSortButton" Width="32" Height="32" Margin="6,0,0,0"
+                                Style="{StaticResource FuseIconButton}" FontSize="15" Padding="0"
+                                VerticalAlignment="Center" Content="↑"
+                                Click="ReverseSort_OnClick" />
+                    </StackPanel>
+                </Grid>
+
+                <ListBox x:Name="ResultsList" Grid.Row="3" Margin="0,10,0,0"
+                         Style="{StaticResource SecondaryDialogResultsList}"
+                         ItemContainerStyle="{StaticResource AssociationListItem}"
+                         SelectionChanged="ResultsList_OnSelectionChanged"
+                         MouseDoubleClick="ResultsList_OnMouseDoubleClick"
+                         PreviewMouseWheel="ResultsList_OnPreviewMouseWheel"
+                         ScrollViewer.VerticalScrollBarVisibility="Visible"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.CanContentScroll="True">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="94">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="64" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0"
+                                        Width="54"
+                                        Height="78"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource SurfacePrimaryShade027}"
+                                        BorderBrush="{DynamicResource BorderDefaultShade030}"
+                                        BorderThickness="1"
+                                        CornerRadius="{DynamicResource CornerShape013}"
+                                        ClipToBounds="True">
+                                    <Image Source="{Binding PosterUrl}" ImageFailed="Poster_OnImageFailed"
+                                           Stretch="UniformToFill"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryShade001}"
+                                               FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0" Text="{Binding OriginalTitle}"
+                                               Foreground="{DynamicResource TextSecondaryShade048}" FontSize="11.5" />
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding Overview}"
+                                               Foreground="{DynamicResource TextSecondaryShade049}" FontSize="10.5"
+                                               TextTrimming="CharacterEllipsis" MaxHeight="32" />
+                                    <TextBlock Text="{Binding MatchExplanation}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryShade048}" FontSize="11.5">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Margin" Value="0,5,0,3" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatchExplanation}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" HorizontalAlignment="Right"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding TypeLabel}" Foreground="{DynamicResource IconAccentBrush}"
+                                               FontSize="11.5" HorizontalAlignment="Right" />
+                                    <TextBlock Margin="0,4,0,0" Text="{Binding Year}"
+                                               Foreground="{DynamicResource TextPrimaryShade028}" FontSize="12"
+                                               HorizontalAlignment="Right" />
+                                    <TextBlock Margin="0,3,0,0"
+                                               Foreground="{DynamicResource TextSecondaryShade048}" FontSize="11.5"
+                                               HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"
+                                               Loaded="ResultRuntime_OnLoaded" Unloaded="ResultRuntime_OnUnloaded"
+                                               DataContextChanged="ResultRuntime_OnDataContextChanged">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{StaticResource AssociationRuntimeLabel}" Mode="OneWay">
+                                                <Binding Path="RuntimeMinutes" />
+                                                <Binding Path="MediaType" />
+                                                <Binding Path="TmdbCandidateRuntime" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <StackPanel Grid.Row="2" Margin="22,10,22,18" Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <Button Content="Annuler" Style="{StaticResource AssociationButton}"
+                        Margin="0,0,8,0" Click="Cancel_OnClick" />
+                <Button x:Name="AssociateButton" Content="Associer la sélection"
+                        Style="{StaticResource AssociationButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}" BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
+                        IsEnabled="False" Click="AssociateButton_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

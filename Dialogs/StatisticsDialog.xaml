@@ -1,0 +1,72 @@
+<Window x:Class="FusePlayer.StatisticsDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        secondary:StableToolTipPlacementService.Enabled="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FusePlayer.Controls"
+        Title="Statistiques locales" Width="1050" Height="820" MinWidth="780" MinHeight="600"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+ ShowInTaskbar="False" ResizeMode="CanResize"
+        FontFamily="Segoe UI Variable Text" PreviewKeyDown="Window_OnPreviewKeyDown"
+        PreviewMouseWheel="Window_OnPreviewMouseWheel">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource SecondaryDialogHeader}" MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="STATISTIQUES LOCALES" Margin="18,0,50,0" Style="{StaticResource SecondaryDialogTitle}"/>
+                    <Button HorizontalAlignment="Right" Width="44" Height="42" Content="&#xE8BB;"
+                            Style="{StaticResource DialogCloseWindowButton}" ToolTip="Fermer" Click="Close_OnClick"/>
+                </Grid>
+            </Border>
+            <StackPanel Grid.Row="1" Margin="22,16,22,10">
+                <WrapPanel>
+                    <TextBlock Text="Période" Foreground="{DynamicResource TextSecondaryShade051}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox x:Name="PeriodCombo" Width="190" Height="34" Style="{StaticResource SecondaryDialogComboBox}"
+                              SelectionChanged="Period_OnChanged"/>
+                    <StackPanel x:Name="CustomPeriodPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="12,0,0,0">
+                        <controls:FuseDatePicker x:Name="FromPicker" Width="140" SelectedDateChanged="Date_OnChanged"/>
+                        <TextBlock Text="à" Foreground="{DynamicResource TextSecondaryShade051}" Margin="8,0" VerticalAlignment="Center"/>
+                        <controls:FuseDatePicker x:Name="ThroughPicker" Width="140" SelectedDateChanged="Date_OnChanged"/>
+                        <Button Content="Appliquer" Margin="8,0,0,0" Padding="12,0" Height="34"
+                                Style="{StaticResource TextButton}" Click="Apply_OnClick"/>
+                    </StackPanel>
+                </WrapPanel>
+                <TextBlock x:Name="StatusText" Text="Chargement local…" Foreground="{DynamicResource TextSecondaryShade001}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ScrollViewer x:Name="StatisticsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="22,0,22,0">
+                <StackPanel>
+                    <TextBlock Text="Lecture réellement mesurée · période sélectionnée" Foreground="{DynamicResource TextPrimaryShade001}" FontSize="18" Margin="0,4,0,10"/>
+                    <WrapPanel x:Name="MeasuredCards"/>
+                    <TextBlock x:Name="AllTimeText" Foreground="{DynamicResource TextSecondaryShade051}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+                    <TextBlock Text="État actuel du catalogue · toutes dates confondues" Foreground="{DynamicResource TextPrimaryShade001}" FontSize="18" Margin="0,6,0,10"/>
+                    <WrapPanel x:Name="CatalogueCards"/>
+                    <TextBlock x:Name="HistoryNotice" Foreground="{DynamicResource TextSecondaryShade051}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+                    <TabControl x:Name="DetailsTabs" Height="365" Margin="0,4,0,10"
+                                Style="{StaticResource FuseStatisticsTabControl}">
+                        <controls:StatisticsHeaderPanel.SearchContent>
+                            <TextBox x:Name="StatisticsSearchBox" Style="{StaticResource FuseSearchInput}"
+                                     controls:FuseSearchField.Placeholder="{Binding ActiveSearchPlaceholder, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     TextChanged="StatisticsSearch_OnTextChanged" />
+                        </controls:StatisticsHeaderPanel.SearchContent>
+                    </TabControl>
+                    <Expander Header="{secondary:LocalizedText 'Comment ces statistiques sont calculées'}" Foreground="{DynamicResource TextPrimaryShade031}" Margin="0,8,0,16">
+                        <TextBlock Foreground="{DynamicResource TextSecondaryShade051}" TextWrapping="Wrap" Margin="0,10,0,0"
+                            Text="Le temps mesuré compte uniquement la lecture réelle : les pauses, arrêts, buffers et portions sautées sont exclus. Revoir réellement une portion compte à nouveau. Un visionnement est complété dès que la position maximale atteint 80 % de la durée, même en passant ensuite au média suivant. Ce seuil statistique ne modifie pas le réglage Vu du catalogue. Une nouvelle lecture repartant dans les premiers 20 % et accumulant au moins une minute réelle peut constituer un revisionnement lorsqu’elle atteint à nouveau 80 %. Une session continue peut regrouper des épisodes séparés par moins de 2 minutes, sans compter l’interruption. Le temps est réparti également entre les genres. Les classements de personnes utilisent les liens locaux et au moins une minute mesurée ; leurs temps ne s’additionnent pas au total global. En cas de médiathèques superposées, une seule appartenance déterministe reçoit le temps. Les séries sont évaluées sur les épisodes locaux connus, sans présumer de leur statut de production. Aucun téléchargement n’est effectué."/>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Row="3" Margin="22,10,22,18">
+                <TextBlock Text="Privé · calculé et conservé sur cet ordinateur" Foreground="{DynamicResource TextSecondaryShade001}" VerticalAlignment="Center"/>
+                <Button Content="Actualiser" HorizontalAlignment="Right" Height="34"
+                        Padding="12,0" Style="{StaticResource TextButton}" Click="Apply_OnClick"
+                        ToolTip="Actualise les statistiques de la période sélectionnée à partir des données locales."/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

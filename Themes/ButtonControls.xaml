@@ -1,0 +1,45 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:FusePlayer.Controls">
+    <!-- No sizing, command or content setters: pages retain their functional geometry. -->
+    <Style x:Key="FuseButton" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource ButtonSecondaryForeground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ButtonSecondaryBorder}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <controls:ButtonChrome Owner="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                           BorderThickness="{TemplateBinding BorderThickness}"
+                                           Padding="{TemplateBinding Padding}"
+                                           CornerRadius="{DynamicResource ControlCornerRadius}">
+                        <ContentPresenter ContentSource="Content" RecognizesAccessKey="True"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          TextElement.Foreground="{Binding Path=(controls:ButtonAppearance.Foreground), RelativeSource={RelativeSource TemplatedParent}}" />
+                    </controls:ButtonChrome>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource FuseButton}" />
+    <Style x:Key="FuseSecondaryButton" TargetType="Button" BasedOn="{StaticResource FuseButton}" />
+    <Style x:Key="FuseAccentButton" TargetType="Button" BasedOn="{StaticResource FuseButton}">
+        <Setter Property="controls:ButtonAppearance.Variant" Value="Accent" />
+        <Setter Property="Background" Value="{DynamicResource ButtonAccentBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource ButtonAccentForeground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ButtonAccentBorder}" />
+    </Style>
+    <Style x:Key="FuseDangerButton" TargetType="Button" BasedOn="{StaticResource FuseButton}">
+        <Setter Property="controls:ButtonAppearance.Variant" Value="Danger" />
+        <Setter Property="Background" Value="{DynamicResource ButtonDangerBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource ButtonDangerForeground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ButtonDangerBackground}" />
+    </Style>
+    <Style x:Key="FuseIconButton" TargetType="Button" BasedOn="{StaticResource FuseButton}">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+</ResourceDictionary>

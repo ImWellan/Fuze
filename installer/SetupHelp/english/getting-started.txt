@@ -1,0 +1,7 @@
+Getting started with Fuze
+
+1. Open Fuze from Start. You can open a media file directly or add the folders you use to your libraries.
+2. For TV shows and movies, you can configure TMDB in Fuze settings to retrieve posters and media details. Local playback works without TMDB.
+3. For phone control, open Settings > Phone connection in Fuze for Windows and follow the pairing instructions in Fuze Remote.
+
+Fuze does not change your default media player. To choose it, open Windows Settings > Apps > Default apps.

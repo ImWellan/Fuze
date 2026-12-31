@@ -1,0 +1,82 @@
+<Window x:Class="FusePlayer.PlaybackSpeedDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Vitesse de lecture personnalisée"
+        Width="430" Height="228"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Cursor="Arrow"
+        PreviewKeyDown="Window_OnPreviewKeyDown"
+        FontFamily="Segoe UI Variable Text">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="18,0,8,0"
+                               Text="Vitesse de lecture personnalisée"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1"
+                            Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;"
+                            ToolTip="Fermer"
+                            Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <TextBlock Grid.Row="1" Margin="22,16,22,12"
+                       Text="Entrez un multiplicateur compris entre 0,05× et 10,00×."
+                       Foreground="{DynamicResource TextSecondaryShade012}" FontSize="12.5" />
+
+            <Grid Grid.Row="2" Width="150" HorizontalAlignment="Center">
+                <TextBox x:Name="SpeedTextBox"
+                         AutomationProperties.Name="Multiplicateur de vitesse"
+                         Style="{StaticResource SecondaryDialogTextBox}"
+                         Padding="10,5,38,5"
+                         FontFamily="Cascadia Mono" FontSize="19"
+                         TextAlignment="Center" VerticalContentAlignment="Center"
+                         SnapsToDevicePixels="True" UseLayoutRounding="True"
+                         MaxLength="6"
+                         PreviewTextInput="SpeedTextBox_OnPreviewTextInput"
+                         TextChanged="SpeedTextBox_OnTextChanged" />
+                <TextBlock Text="×" Margin="0,0,14,0"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{DynamicResource IconAccentBrush}" FontFamily="Cascadia Mono"
+                           FontSize="18" FontWeight="SemiBold"
+                           IsHitTestVisible="False" />
+            </Grid>
+
+            <TextBlock x:Name="ValidationText" Grid.Row="3" Margin="22,8,22,0"
+                       Foreground="{DynamicResource ErrorShade006}" FontSize="11.5"
+                       TextAlignment="Center" Visibility="Collapsed" />
+
+            <StackPanel Grid.Row="4" Margin="22,12,22,18"
+                        Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Annuler" Style="{StaticResource TextButton}"
+                        Margin="0,0,8,0" IsCancel="True" Click="Cancel_OnClick" />
+                <Button Content="Appliquer"
+                        Style="{StaticResource TextButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}" BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
+                        IsDefault="True" Click="Confirm_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

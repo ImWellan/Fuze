@@ -1,0 +1,64 @@
+<Window x:Class="FusePlayer.DiagnosticReportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:secondary="clr-namespace:FusePlayer.Services"
+        secondary:SecondaryWindowService.Managed="True"
+        Title="Créer un rapport de diagnostic"
+        Width="620" MinWidth="360" MinHeight="230" MaxHeight="640"
+        SizeToContent="Height" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Créer un rapport de diagnostic" Margin="18,0,8,0"
+                               TextTrimming="CharacterEllipsis"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Annuler"
+                            AutomationProperties.Name="Annuler et fermer la confirmation"
+                            Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <!-- The work-area policy constrains only the body, so the X and
+                 action buttons remain reachable even with a longer explanation. -->
+            <ScrollViewer x:Name="InformationViewport" Grid.Row="1" Margin="22,18,22,8"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          CanContentScroll="False" Focusable="False">
+                <TextBlock x:Name="PrivacyInformationText" FontSize="12.5" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimary}" />
+            </ScrollViewer>
+
+            <WrapPanel Grid.Row="2" HorizontalAlignment="Right" Margin="14,4,22,18">
+                <Button x:Name="CancelButton" Content="Annuler" MinWidth="96"
+                        Margin="8,6,0,0" Padding="16,0" IsCancel="True"
+                        FocusVisualStyle="{DynamicResource ThemeFocusVisualStyle}"
+                        Style="{StaticResource TextButton}" Click="Cancel_OnClick" />
+                <Button Content="Créer le rapport" MinWidth="145" Margin="8,6,0,0" Padding="16,0"
+                        IsDefault="False" Style="{StaticResource TextButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}"
+                        BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
+                        FocusVisualStyle="{DynamicResource ThemeFocusVisualStyle}"
+                        Click="Confirm_OnClick" />
+            </WrapPanel>
+        </Grid>
+    </Border>
+</Window>

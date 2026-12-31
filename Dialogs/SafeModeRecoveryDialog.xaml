@@ -1,0 +1,83 @@
+<Window x:Class="FusePlayer.SafeModeRecoveryDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Récupération de Fuze" Width="690" Height="620"
+        MinWidth="570" MinHeight="500"
+ ResizeMode="CanResize"
+        WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text">
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="RÉCUPÉRATION DE FUZE" Margin="18,0,8,0"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Continuer en mode sans échec"
+                            Click="Continue_OnClick" />
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="22,18,22,14">
+                    <TextBlock Text="Fuze a démarré en mode sans échec"
+                               FontSize="21" FontWeight="SemiBold"
+                               Foreground="{DynamicResource IconAccentBrush}" />
+                    <TextBlock x:Name="ReasonText" Margin="0,9,0,0"
+                               FontSize="12.5" Foreground="{DynamicResource TextPrimaryShade004}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="La base, les médias, les playlists et les sauvegardes ne sont pas effacés. Les réglages de récupération restent temporaires jusqu’à leur enregistrement explicite dans les Paramètres."
+                               Margin="0,12,0,20" Foreground="{DynamicResource TextSecondaryShade051}"
+                               TextWrapping="Wrap" FontSize="11.5" />
+                    <TextBlock Text="Systèmes suspendus en mode sans échec"
+                               FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryShade001}" />
+                    <StackPanel x:Name="ComponentsPanel" Margin="0,10,0,18" />
+                    <TextBlock Text="Outils de récupération"
+                               FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryShade001}" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="Ouvrir le Centre de santé"
+                                Height="35" Padding="12,0" Margin="0,0,8,8"
+                                Style="{StaticResource TextButton}"
+                                Click="Health_OnClick" />
+                        <Button Content="Restaurer une sauvegarde"
+                                Height="35" Padding="12,0" Margin="0,0,8,8"
+                                Style="{StaticResource TextButton}"
+                                Click="Backups_OnClick" />
+                        <Button Content="Examiner les paramètres"
+                                Height="35" Padding="12,0" Margin="0,0,8,8"
+                                Style="{StaticResource TextButton}"
+                                Click="Settings_OnClick" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Row="2" Margin="0,10,0,0" Padding="22,12"
+                    Background="{DynamicResource BackgroundSecondaryShade004}" BorderBrush="{DynamicResource BorderDefaultShade014}"
+                    BorderThickness="0,1,0,0" CornerRadius="{DynamicResource CornerShape011}">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Continuer temporairement"
+                            Height="35" Padding="12,0" Margin="0,0,9,0"
+                            Style="{StaticResource TextButton}"
+                            Click="Continue_OnClick" />
+                    <Button Content="Redémarrer Fuze normalement"
+                            Height="35" Padding="12,0"
+                            Style="{StaticResource TextButton}"
+                            Click="Restart_OnClick" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

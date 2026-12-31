@@ -1,0 +1,387 @@
+<Window x:Class="FusePlayer.MediaLibraryDialog"
+        xmlns:secondary="clr-namespace:FusePlayer.Services" secondary:SecondaryWindowService.Managed="True"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ajouter une médiathèque"
+        Width="640"
+        MinWidth="600"
+        SizeToContent="Height"
+
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        Cursor="Arrow"
+        PreviewKeyDown="Window_OnPreviewKeyDown"
+        FontFamily="Segoe UI Variable Text">
+    <Window.Resources>
+        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource SecondaryDialogComboBoxItem}" />
+        <Style x:Key="LibraryDialogTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundPrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade001}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade004}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CaretBrush" Value="{DynamicResource AccentPrimaryShade003}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentPrimaryShade004}" />
+            <Setter Property="SelectionTextBrush" Value="{DynamicResource TextPrimaryShade001}" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style x:Key="LibraryDialogComboBox" TargetType="ComboBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="MinWidth" Value="220" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundPrimaryShade001}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade003}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultShade004}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid Height="{TemplateBinding Height}">
+                            <ToggleButton x:Name="DropDownToggle" Focusable="False"
+                                          Height="{TemplateBinding Height}"
+                                          VerticalAlignment="Stretch"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="ComboBorder" Background="{DynamicResource BackgroundPrimaryShade001}"
+                                                BorderBrush="{DynamicResource BorderDefaultShade004}" BorderThickness="1"
+                                                CornerRadius="{DynamicResource CornerShape004}"
+                                                Height="{TemplateBinding Height}"
+                                                VerticalAlignment="Stretch">
+                                            <Grid Margin="12,0,10,0">
+                                                <ContentPresenter Margin="0,0,28,0"
+                                                                  HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"
+                                                                  Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  TextElement.Foreground="{DynamicResource TextPrimaryShade003}" />
+                                                <Path HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                      Data="M 0 0 L 5 5 L 10 0" Stroke="{DynamicResource TextSecondaryShade004}"
+                                                      StrokeThickness="1.6" StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="ComboBorder" Property="BorderBrush" Value="{DynamicResource BorderDefaultShade005}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="ComboBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimaryShade003}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border Margin="0,4,0,0"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="300" Padding="4,4,4,0" Background="{DynamicResource BackgroundSecondaryShade002}"
+                                        BorderBrush="{DynamicResource BorderDefaultShade006}" BorderThickness="1" CornerRadius="{DynamicResource CornerShape005}">
+                                    <ScrollViewer CanContentScroll="False"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryDialogComboBoxItem" TargetType="ComboBoxItem">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundSecondaryShade002}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade003}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource ThemeFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource CornerShape003}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade006}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade010}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryFolderListItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryShade001}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource CornerShape003}">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade011}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SurfacePrimaryShade010}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IconAccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryDialogButton" TargetType="Button" BasedOn="{StaticResource TextButton}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+        </Style>
+
+    </Window.Resources>
+
+    <Border Style="{StaticResource SecondaryDialogSurface}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="60" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
+                    MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="DialogTitleText"
+                               Margin="18,0,8,0" Text="AJOUTER UNE MÉDIATHÈQUE"
+                               Style="{StaticResource SecondaryDialogTitle}" />
+                    <Button Grid.Column="1" Width="44" Height="42"
+                            Style="{StaticResource DialogCloseWindowButton}"
+                            Content="&#xE8BB;" ToolTip="Fermer" Click="Cancel_OnClick" />
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="22,18,22,8">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,18,18"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="TYPE DE MÉDIATHÈQUE" Foreground="{DynamicResource IconAccentBrush}"
+                                       FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,4,0,0"
+                                       Text="Choisissez le type de contenu que cette médiathèque regroupera."
+                                       Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.5" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="LibraryTypeComboBox" Grid.Row="0" Grid.Column="1"
+                                  Width="220" HorizontalAlignment="Left"
+                                  Margin="0,0,0,18"
+                                  VerticalAlignment="Center"
+                                  Style="{StaticResource SecondaryDialogComboBox}"
+                                  MaxDropDownHeight="340"
+                                  ScrollViewer.CanContentScroll="False"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  SelectedIndex="0" />
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,18,18"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="NOM DE LA MÉDIATHÈQUE"
+                                       Foreground="{DynamicResource IconAccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,4,0,0"
+                                       Text="Ce nom sera affiché dans la navigation de l’accueil."
+                                       Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.5" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Grid Grid.Row="1" Grid.Column="1" Width="220"
+                              HorizontalAlignment="Left" Margin="0,0,0,18"
+                              VerticalAlignment="Center">
+                            <TextBox x:Name="LibraryNameTextBox" Style="{StaticResource SecondaryDialogTextBox}"
+                                     TextChanged="LibraryNameTextBox_OnTextChanged"
+                                     GotFocus="LibraryNameTextBox_OnGotFocus"
+                                     LostFocus="LibraryNameTextBox_OnLostFocus" />
+                            <TextBlock x:Name="LibraryNamePlaceholder"
+                                       Text="Nom de la médiathèque" Margin="10,0,0,0"
+                                       Foreground="{DynamicResource TextSecondaryShade022}" FontSize="13"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Center" IsHitTestVisible="False" />
+                        </Grid>
+
+                        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,18,18"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="LANGUE DE LA MÉDIATHÈQUE"
+                                       Foreground="{DynamicResource IconAccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,4,0,0"
+                                       Text="Cette langue servira aux futures correspondances de métadonnées."
+                                       Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.5" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="LibraryLanguageComboBox" Grid.Row="2" Grid.Column="1"
+                                  Width="220" HorizontalAlignment="Left"
+                                  Margin="0,0,0,18"
+                                  VerticalAlignment="Center"
+                                  Style="{StaticResource SecondaryDialogComboBox}"
+                                  SelectedIndex="0">
+                            <ComboBoxItem Content="Langue du système" Tag="system" />
+                            <ComboBoxItem Content="Français (France)" Tag="fr-FR" />
+                            <ComboBoxItem Content="English (United States)" Tag="en-US" />
+                            <ComboBoxItem Content="Español (España)" Tag="es-ES" />
+                            <ComboBoxItem Content="Deutsch (Deutschland)" Tag="de-DE" />
+                            <ComboBoxItem Content="Italiano (Italia)" Tag="it-IT" />
+                            <ComboBoxItem Content="Português (Brasil)" Tag="pt-BR" />
+                            <ComboBoxItem Content="日本語 (日本)" Tag="ja-JP" />
+                            <ComboBoxItem Content="한국어 (대한민국)" Tag="ko-KR" />
+                            <ComboBoxItem Content="中文 (简体)" Tag="zh-CN" />
+                            <ComboBoxItem Content="Русский (Россия)" Tag="ru-RU" />
+                            <ComboBoxItem Content="Nederlands (Nederland)" Tag="nl-NL" />
+                            <ComboBoxItem Content="Polski (Polska)" Tag="pl-PL" />
+                        </ComboBox>
+
+                        <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,18,0"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="{secondary:LocalizedKey Library.AutoSync.Heading}"
+                                       Foreground="{DynamicResource IconAccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,4,0,0"
+                                       Text="Après l’enregistrement, FuzeLibrary recherchera les métadonnées TMDB en arrière-plan."
+                                       Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.5" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <CheckBox x:Name="AutoSynchronizeCheckBox" Grid.Row="3" Grid.Column="1"
+                                  HorizontalAlignment="Left"
+                                  Style="{StaticResource FuseSettingsToggle}"
+                                  IsChecked="True"
+                                  Content="{secondary:LocalizedKey Library.AutoSync.Enabled}"
+                                  VerticalAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock Margin="0,20,0,0" Text="DOSSIERS DE LA MÉDIATHÈQUE"
+                               Foreground="{DynamicResource IconAccentBrush}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,4,0,10"
+                               Text="Ajoutez un ou plusieurs dossiers complets. Les fichiers individuels ne sont pas ajoutés à la médiathèque."
+                               Foreground="{DynamicResource TextSecondaryShade001}" FontSize="11.5" TextWrapping="Wrap" />
+                    <Grid>
+                        <ScrollViewer x:Name="LibraryFoldersScrollViewer"
+                                      MinHeight="48" MaxHeight="228"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      CanContentScroll="False"
+                                      Background="{DynamicResource ScrollbarShade004}"
+                                      BorderBrush="{DynamicResource BorderDefaultShade014}" BorderThickness="1"
+                                      Padding="4,4,9,4">
+                            <ScrollViewer.Resources>
+                                <!-- Ajouter et Modifier une médiathèque partagent
+                                     strictement la barre verticale globale Fuze. -->
+                                <Style TargetType="ScrollBar"
+                                       BasedOn="{StaticResource FuzeScrollBar}" />
+                            </ScrollViewer.Resources>
+                            <ItemsControl x:Name="LibraryFoldersItemsControl">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Vertical" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="1" Padding="8,6" CornerRadius="{DynamicResource CornerShape003}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource SurfacePrimaryShade011}" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimaryShade001}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="1" Width="28" Height="28" Content="−"
+                                                        Padding="0" Margin="8,0,0,0"
+                                                        Style="{StaticResource TextButton}"
+                                                        ToolTip="Retirer ce dossier"
+                                                        Click="RemoveFolderItem_OnClick" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock x:Name="FoldersEmptyText" Margin="8,0,8,0"
+                                   Text="Aucun dossier ajouté." Foreground="{DynamicResource TextSecondaryShade022}" FontSize="11"
+                                   VerticalAlignment="Center" IsHitTestVisible="False" />
+                    </Grid>
+                    <Grid HorizontalAlignment="Right" Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Ajouter un dossier"
+                                MinWidth="138" Style="{StaticResource LibraryDialogButton}"
+                                Click="AddFolder_OnClick" />
+                        <Button Grid.Column="1" x:Name="RemoveFolderButton" Content="Retirer tout"
+                                MinWidth="106" Margin="8,0,0,0"
+                                Style="{StaticResource LibraryDialogButton}"
+                                Click="RemoveAllFolders_OnClick" />
+                    </Grid>
+                    <TextBlock x:Name="ValidationText" Margin="0,12,0,0"
+                               Foreground="{DynamicResource ErrorShade006}" FontSize="11.5" TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Margin="22,4,22,12"
+                        Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Annuler" Style="{StaticResource LibraryDialogButton}"
+                        Margin="0,0,8,0" Click="Cancel_OnClick" />
+                <Button x:Name="ConfirmButton" Content="Créer la médiathèque" Style="{StaticResource LibraryDialogButton}"
+                        Background="{DynamicResource AccentPrimaryShade001}" BorderBrush="{DynamicResource AccentPrimaryShade001}"
+                        Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
+                        Click="Confirm_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
