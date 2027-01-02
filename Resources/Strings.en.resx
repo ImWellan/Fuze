@@ -117,6 +117,9 @@
   <data name="Film" xml:space="preserve"><value>Movie</value></data>
   <data name="Série" xml:space="preserve"><value>Series</value></data>
   <data name="Animé" xml:space="preserve"><value>Anime</value></data>
+  <data name="Ne pas associer" xml:space="preserve"><value>Do not match</value></data>
+  <data name="Association automatique TMDB désactivée pour ce média." xml:space="preserve"><value>Automatic TMDB matching is off for this media.</value></data>
+  <data name="Retire le lien TMDB et bloque les associations automatiques jusqu’à une nouvelle association manuelle." xml:space="preserve"><value>Removes the TMDB match and stops automatic matching until you manually choose a new match.</value></data>
   <data name="Associer la sélection" xml:space="preserve"><value>Associate selection</value></data>
   <data name="Entrez un titre à rechercher." xml:space="preserve"><value>Enter a title to search.</value></data>
   <data name="Recherche TMDB en cours…" xml:space="preserve"><value>Searching TMDB…</value></data>
@@ -2849,6 +2852,25 @@
   <data name="Library.Association.SavedMatchMismatch" xml:space="preserve"><value>The saved TMDB matches do not match your selection.</value></data>
   <data name="Settings.Tmdb.ReadAccessToken" xml:space="preserve"><value>API read access token</value></data>
   <data name="Library.Season.Specials" xml:space="preserve"><value>Specials</value></data>
+  <data name="Association.Other.Action" xml:space="preserve"><value>Choose TMDB match</value></data>
+  <data name="Association.Other.Season" xml:space="preserve"><value>Season</value></data>
+  <data name="Association.Other.Episode" xml:space="preserve"><value>Episode</value></data>
+  <data name="Association.Other.Whole" xml:space="preserve"><value>Entire series</value></data>
+  <data name="Association.Other.Choose" xml:space="preserve"><value>For this file only: keep the entire series or select a season and an episode.</value></data>
+  <data name="Association.Other.PickEpisode" xml:space="preserve"><value>Select an episode to match this file.</value></data>
+  <data name="Association.Other.Empty" xml:space="preserve"><value>TMDB returned no options for this selection.</value></data>
+  <data name="Association.Other.LoadFailed" xml:space="preserve"><value>Couldn’t load the TMDB list. Select the series or season again to retry.</value></data>
+  <data name="Association.Other.SaveFailed" xml:space="preserve"><value>Couldn’t save the match. Check the file and your connection to TMDB.</value></data>
+  <data name="Association.Other.ReadFailed" xml:space="preserve"><value>Couldn’t load file matches for this season.</value></data>
+  <data name="Association.Series.Choose" xml:space="preserve"><value>This match applies to the entire series. To match a single episode, select a season.</value></data>
+  <data name="Association.Series.PickEpisode" xml:space="preserve"><value>Select the episode to match only this file: {0}</value></data>
+  <data name="Library.OtherSeason.Create" xml:space="preserve"><value>Create an “Other” season</value></data>
+  <data name="Library.OtherSeason.Title" xml:space="preserve"><value>Other</value></data>
+  <data name="Library.OtherSeason.Created" xml:space="preserve"><value>Created the “Other” season in the series folder.</value></data>
+  <data name="Library.OtherSeason.Exists" xml:space="preserve"><value>The “Autre” folder already exists. Fuze will use it.</value></data>
+  <data name="Library.OtherSeason.NoFolder" xml:space="preserve"><value>Fuze couldn’t identify a dedicated folder for this series in the library.</value></data>
+  <data name="Library.OtherSeason.Failed" xml:space="preserve"><value>Couldn’t create the “Autre” folder. Check that the drive is available and you have write access.</value></data>
+  <data name="Library.EpisodeAvailability.OtherEmpty" xml:space="preserve"><value>No videos indexed. Add videos to the “Autre” folder in the series directory, then sync the library.</value></data>
   <data name="Settings.Health.Association.Library" xml:space="preserve"><value>• Library {0} — {1}</value></data>
   <data name="Settings.Health.Association.Series" xml:space="preserve"><value>Series: {0}</value></data>
   <data name="Settings.Health.Association.Season" xml:space="preserve"><value>Season: {0}</value></data>
@@ -2939,6 +2961,8 @@
   <data name="Doublons et éditions" xml:space="preserve"><value>Duplicates and editions</value></data>
   <data name="Actualisation des résultats" xml:space="preserve"><value>Refreshing results</value></data>
   <data name="Préparation de l’analyse" xml:space="preserve"><value>Preparing the scan</value></data>
+  <data name="Associations TMDB en cours ou en attente" xml:space="preserve"><value>TMDB matches in progress or queued</value></data>
+  <data name="Délai d’une minute après les associations TMDB" xml:space="preserve"><value>Waiting one minute after TMDB matching</value></data>
   <data name="Une autre analyse du Centre de santé est en cours" xml:space="preserve"><value>Another Health Center scan is running</value></data>
   <data name="Fermeture de Fuze — checkpoint conservé" xml:space="preserve"><value>Fuze is closing — checkpoint saved</value></data>
   <data name="Certains contrôles n’ont pas pu être confirmés; les derniers résultats valides sont conservés." xml:space="preserve"><value>Some checks could not be confirmed. The last valid results were kept.</value></data>
@@ -3559,4 +3583,43 @@
   <data name="DesktopCast.ChromeMissing" xml:space="preserve"><value>This option uses Google Chrome. Install Chrome or choose Miracast.</value></data>
   <data name="DesktopCast.EnableSharing" xml:space="preserve"><value>In Settings → Device connection → Sharing and relay, turn on device access and allow video playback.</value></data>
   <data name="DesktopCast.Unavailable" xml:space="preserve"><value>Could not prepare Chromecast playback. Check the file and the local network.</value></data>
+  <data name="Library.EpisodeOrder.Title" xml:space="preserve"><value>Custom playback order</value></data>
+  <data name="Library.EpisodeOrder.Original" xml:space="preserve"><value>Go to original: {0} · {1}</value></data>
+  <data name="Library.EpisodeOrder.Also" xml:space="preserve"><value>Also in {0}, after {1}</value></data>
+  <data name="Library.EpisodeOrder.Unavailable" xml:space="preserve"><value>Episode unavailable. Check your libraries.</value></data>
+  <data name="Library.EpisodeOrder.Saved" xml:space="preserve"><value>Playback order saved.</value></data>
+  <data name="Library.EpisodeOrder.Failed" xml:space="preserve"><value>Could not save the playback order.</value></data>
+  <data name="Library.EpisodeOrder.Remove" xml:space="preserve"><value>Remove link</value></data>
+  <data name="Library.EpisodeOrder.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Library.EpisodeOrder.New" xml:space="preserve"><value>Create a link…</value></data>
+  <data name="Library.EpisodeOrder.Links" xml:space="preserve"><value>Series links</value></data>
+  <data name="Library.EpisodeOrder.Enabled" xml:space="preserve"><value>Link enabled</value></data>
+  <data name="Library.EpisodeOrder.Source" xml:space="preserve"><value>Original series</value></data>
+  <data name="Library.EpisodeOrder.Season" xml:space="preserve"><value>Season</value></data>
+  <data name="Library.EpisodeOrder.Episode" xml:space="preserve"><value>Episode</value></data>
+  <data name="Library.EpisodeOrder.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Library.EpisodeOrder.Search" xml:space="preserve"><value>Search series</value></data>
+  <data name="Library.EpisodeOrder.Destination" xml:space="preserve"><value>Destination series</value></data>
+  <data name="Library.EpisodeOrder.After" xml:space="preserve"><value>Insert after</value></data>
+  <data name="Library.EpisodeOrder.Policy" xml:space="preserve"><value>Autoplay in the original series</value></data>
+  <data name="Library.EpisodeOrder.Up" xml:space="preserve"><value>Move up in group</value></data>
+  <data name="Library.EpisodeOrder.Drop" xml:space="preserve"><value>Remove from group</value></data>
+  <data name="Library.EpisodeOrder.Choose" xml:space="preserve"><value>Add one or more episodes.</value></data>
+  <data name="Library.EpisodeOrder.Same" xml:space="preserve"><value>Choose another season or series.</value></data>
+  <data name="Library.EpisodeOrder.Duplicate" xml:space="preserve"><value>An episode is already linked. Edit its existing link.</value></data>
+  <data name="Library.EpisodeOrder.Normal" xml:space="preserve"><value>Play normally</value></data>
+  <data name="Library.EpisodeOrder.SkipWatched" xml:space="preserve"><value>Skip if watched</value></data>
+  <data name="Library.EpisodeOrder.Skip" xml:space="preserve"><value>Always skip</value></data>
+  <data name="Library.EpisodeOrder.Ask" xml:space="preserve"><value>Ask me</value></data>
+  <data name="Library.EpisodeOrder.HintNormal" xml:space="preserve"><value>Play in both series. Watch progress is shared.</value></data>
+  <data name="Library.EpisodeOrder.HintSkipWatched" xml:space="preserve"><value>Only watched episodes are skipped in the original series.</value></data>
+  <data name="Library.EpisodeOrder.HintSkip" xml:space="preserve"><value>Skip even unwatched episodes. You can still play them manually.</value></data>
+  <data name="Library.EpisodeOrder.HintAsk" xml:space="preserve"><value>Ask before automatically playing these episodes in the original series.</value></data>
+  <data name="Library.EpisodeOrder.Question" xml:space="preserve"><value>Continue playback here?</value></data>
+  <data name="Library.EpisodeOrder.Prompt" xml:space="preserve"><value>{0} · {1} also appears in {2}, after {3}.</value></data>
+  <data name="Library.EpisodeOrder.Play" xml:space="preserve"><value>Play here</value></data>
+  <data name="Library.EpisodeOrder.Pass" xml:space="preserve"><value>Skip</value></data>
+  <data name="Library.EpisodeOrder.ExistingGroup" xml:space="preserve"><value>A group already follows this episode. Edit the existing link to add to it.</value></data>
+  <data name="Synchronisation incomplète : {0} médiathèque(s) à réessayer." xml:space="preserve"><value>Sync incomplete: {0} libraries to retry.</value></data>
+  <data name="Impossible d’enregistrer la liste des fichiers de la médiathèque." xml:space="preserve"><value>Could not save the library’s file list.</value></data>
 </root>

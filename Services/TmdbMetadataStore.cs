@@ -834,7 +834,7 @@ public sealed partial class TmdbMetadataStore
     /// du même type, la plus récente est conservée.
     /// </summary>
     public bool Merge(IEnumerable<TmdbMediaMetadata> entries,
-        bool replaceLegacyAutoTitles = false, string? expectedMediaId = null)
+        bool replaceLegacyAutoTitles = false, string? expectedMediaId = null, bool explicitMatch = false)
     {
         var updates = entries
             .Where(entry => entry is not null &&
@@ -922,6 +922,11 @@ public sealed partial class TmdbMetadataStore
                     replaceLegacyAutoTitles));
             }
 
+            // Only the match dialog may undo an opt-out. A delayed sync can
+            // itself carry IsManualAssociation from an older catalog snapshot.
+            if (explicitMatch)
+                foreach (var entry in accepted.Where(entry => entry.IsManualAssociation && entry.TmdbId > 0))
+                    AllowTmdbMatch(connection, transaction, entry.FilePath);
             UpsertCatalog(connection, transaction, accepted);
             FuzeCatalogDatabase.WriteState(connection, transaction,
                 "legacy_metadata_stamp", GetLegacyStamp());
@@ -1158,7 +1163,39 @@ public sealed partial class TmdbMetadataStore
     private static bool IsManagedArtwork(string path) => System.Text.RegularExpressions.Regex.IsMatch(
         Path.GetFileName(path), @"^(?:backdrop-)?(?:movie|tv|episode)-\d+-", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    public int Remove(IEnumerable<string> files)
+    internal static HashSet<string> ExcludedMatchPaths()
+    {
+        using var connection = FuzeCatalogDatabase.OpenConnection();
+        return ExcludedMatchPaths(connection, null);
+    }
+
+    private static HashSet<string> ExcludedMatchPaths(SqliteConnection connection, SqliteTransaction? transaction)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            SELECT m.file_path FROM tmdb_match_exclusions x
+            JOIN media_entities m ON m.media_id=x.media_id;
+            """;
+        using var reader = command.ExecuteReader();
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (reader.Read()) paths.Add(reader.GetString(0));
+        return paths;
+    }
+
+    internal static void AllowTmdbMatch(SqliteConnection connection, SqliteTransaction transaction, string path)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            DELETE FROM tmdb_match_exclusions
+            WHERE media_id=(SELECT media_id FROM media_entities WHERE file_path=$path);
+            """;
+        command.Parameters.AddWithValue("$path", Path.GetFullPath(path));
+        command.ExecuteNonQuery();
+    }
+
+    public int Remove(IEnumerable<string> files, bool excludeFromMatching = false)
     {
         var paths = files.Where(path => !string.IsNullOrWhiteSpace(path))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -1170,6 +1207,21 @@ public sealed partial class TmdbMetadataStore
         {
             using var connection = FuzeCatalogDatabase.OpenConnection();
             using var transaction = connection.BeginTransaction();
+            if (excludeFromMatching)
+            {
+                using var exclude = connection.CreateCommand();
+                exclude.Transaction = transaction;
+                exclude.CommandText = """
+                    INSERT OR IGNORE INTO tmdb_match_exclusions(media_id) VALUES ($id);
+                    DELETE FROM other_season_associations WHERE media_id=$id;
+                    """;
+                var id = exclude.Parameters.Add("$id", SqliteType.Text);
+                foreach (var path in paths)
+                {
+                    id.Value = FuzeCatalogDatabase.EnsureMediaId(connection, transaction, path);
+                    exclude.ExecuteNonQuery();
+                }
+            }
             foreach (var batch in paths.Chunk(400))
             {
                 using (var remember = connection.CreateCommand())
@@ -1217,11 +1269,12 @@ public sealed partial class TmdbMetadataStore
                 command.CommandText = $"DELETE FROM media_metadata WHERE file_path IN ({string.Join(',', names)});";
                 removed += command.ExecuteNonQuery();
             }
-            if (removed > 0)
+            if (removed > 0 || excludeFromMatching)
                 FuzeCatalogDatabase.IncrementRevision(connection, transaction);
             transaction.Commit();
             return true;
         });
+        if (!succeeded && excludeFromMatching) throw new TimeoutException("TMDB exclusion");
         return succeeded ? removed : 0;
     }
 
@@ -1339,6 +1392,7 @@ public sealed partial class TmdbMetadataStore
     private static void UpsertCatalog(SqliteConnection connection,
         SqliteTransaction transaction, IEnumerable<TmdbMediaMetadata> entries)
     {
+        var excluded = ExcludedMatchPaths(connection, transaction);
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
@@ -1400,6 +1454,7 @@ public sealed partial class TmdbMetadataStore
                                                        !string.IsNullOrWhiteSpace(entry.FilePath)))
         {
             var normalizedPath = Path.GetFullPath(entry.FilePath);
+            if (excluded.Contains(normalizedPath)) continue;
             FuzeCatalogDatabase.EnsureMediaId(connection, transaction,
                 normalizedPath);
             filePath.Value = normalizedPath;
@@ -1595,6 +1650,17 @@ public sealed partial class TmdbMetadataStore
     /// ouverture de sa fiche, et les saisons absentes localement ne doivent
     /// jamais devenir des cartes de médiathèque.
     /// </summary>
+    private Dictionary<string, List<TmdbSeriesSeasonMetadata>> ReadSeasonSnapshot()
+    {
+        // Writers replace the complete file. Allow that rename while a reader
+        // (including another process) finishes reading the previous snapshot.
+        using var input = new FileStream(_seriesSeasonsFilePath, FileMode.Open, FileAccess.Read,
+            FileShare.Read | FileShare.Delete);
+        using var reader = new StreamReader(input);
+        return JsonSerializer.Deserialize<Dictionary<string, List<TmdbSeriesSeasonMetadata>>>(
+            reader.ReadToEnd()) ?? [];
+    }
+
     public IReadOnlyList<TmdbSeriesSeasonMetadata> LoadSeriesSeasons(
         int seriesId, string? language)
     {
@@ -1606,10 +1672,8 @@ public sealed partial class TmdbMetadataStore
             if (!File.Exists(_seriesSeasonsFilePath))
                 return [];
 
-            var cache = JsonSerializer.Deserialize<Dictionary<string,
-                List<TmdbSeriesSeasonMetadata>>>(
-                File.ReadAllText(_seriesSeasonsFilePath));
-            if (cache is null || !cache.TryGetValue(
+            var cache = ReadSeasonSnapshot();
+            if (!cache.TryGetValue(
                     GetSeriesSeasonsKey(seriesId, language), out var seasons))
                 return [];
 
@@ -1630,8 +1694,7 @@ public sealed partial class TmdbMetadataStore
     public IReadOnlyDictionary<string, List<TmdbSeriesSeasonMetadata>> LoadSeriesArtworkSnapshot()
     {
         if (!File.Exists(_seriesSeasonsFilePath)) return new Dictionary<string, List<TmdbSeriesSeasonMetadata>>();
-        return JsonSerializer.Deserialize<Dictionary<string, List<TmdbSeriesSeasonMetadata>>>(
-            File.ReadAllText(_seriesSeasonsFilePath)) ?? [];
+        return ReadSeasonSnapshot();
     }
 
     public void SaveSeriesSeasons(int seriesId, string? language,
@@ -1639,8 +1702,25 @@ public sealed partial class TmdbMetadataStore
     {
         // Re-read/merge/replace under the same cross-process lock used by
         // metadata edits. A worker cannot overwrite a concurrent manual poster.
-        if (!WithMetadataWriteLock(() => SaveSeriesSeasonsCore(seriesId, language, seasons)))
-            throw new IOException("Impossible d’enregistrer les affiches de saisons.");
+        var snapshot = seasons.ToArray();
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (!WithMetadataWriteLock(() => SaveSeriesSeasonsCore(seriesId, language, snapshot)))
+                    throw new IOException("Délai d’attente dépassé pour l’écriture du cache des saisons.");
+                return;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                BackgroundSchedulerTrace.Event("SEASON_CACHE_WRITE_FAILED",
+                    $"series={seriesId} attempt={attempt} code={error.HResult:X8} error={error.Message}");
+                // Release the writer mutex between retries; re-read and merge
+                // any intervening manual edits before attempting replacement.
+                if (attempt >= 4 || (error.HResult & 0xffff) is not (5 or 32 or 33)) throw;
+                Thread.Sleep(40 << (attempt - 1));
+            }
+        }
     }
 
     private bool SaveSeriesSeasonsCore(int seriesId, string? language,
@@ -1666,11 +1746,7 @@ public sealed partial class TmdbMetadataStore
             Dictionary<string, List<TmdbSeriesSeasonMetadata>> cache;
             try
             {
-                cache = File.Exists(_seriesSeasonsFilePath)
-                    ? JsonSerializer.Deserialize<Dictionary<string,
-                        List<TmdbSeriesSeasonMetadata>>>(
-                        File.ReadAllText(_seriesSeasonsFilePath)) ?? []
-                    : [];
+                cache = File.Exists(_seriesSeasonsFilePath) ? ReadSeasonSnapshot() : [];
             }
             catch (JsonException)
             {
@@ -1725,11 +1801,11 @@ public sealed partial class TmdbMetadataStore
                                           UnauthorizedAccessException)
         {
             TryDelete(temporaryPath);
-            return false;
+            throw;
         }
     }
 
-    private static string GetSeriesSeasonsKey(int seriesId, string? language) =>
+    internal static string GetSeriesSeasonsKey(int seriesId, string? language) =>
         $"{seriesId}:{language?.Trim().ToLowerInvariant() ?? string.Empty}";
 
     private static void TryDelete(string path)

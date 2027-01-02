@@ -213,7 +213,7 @@ internal static class Program
                     mediaPreparation ? BackgroundWorkPriority.Visible :
                         BackgroundWorkPriority.UserSynchronization,
                     BackgroundResource.Disk,
-                    _ => RunWorkerAsync(request.Arguments, writer, writeGate,
+                    _ => RunWorkerAsync(request, writer, writeGate,
                         mediaPreparation), element: WorkerDisplayElement(request.Arguments));
                 if (!mediaPreparation)
                 {
@@ -236,9 +236,13 @@ internal static class Program
         }
     }
 
-    private static async Task<int> RunWorkerAsync(string[] arguments, StreamWriter writer,
+    private static async Task<int> RunWorkerAsync(LibraryRequest request, StreamWriter writer,
         SemaphoreSlim writeGate, bool mediaPreparation)
     {
+        var arguments = request.Arguments;
+        var pipeFiles = arguments.Contains("--files-stdin");
+        if (pipeFiles && string.IsNullOrWhiteSpace(request.FilesJson))
+            return 4;
         var worker = FindWorker();
         if (worker is null)
         {
@@ -252,6 +256,8 @@ internal static class Program
             FileName = worker,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = pipeFiles,
+            StandardInputEncoding = pipeFiles ? new UTF8Encoding(false) : null,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -269,6 +275,12 @@ internal static class Program
 
         var output = RelayLinesAsync(process.StandardOutput, writer, writeGate, "stdout");
         var error = RelayLinesAsync(process.StandardError, writer, writeGate, "stderr");
+        if (pipeFiles)
+        {
+            // The worker waits for EOF before indexing the requested files.
+            await using var input = process.StandardInput;
+            await input.WriteAsync(request.FilesJson);
+        }
         await process.WaitForExitAsync();
         await Task.WhenAll(output, error);
         return process.ExitCode;
@@ -422,6 +434,15 @@ internal static class Program
 
     private static async Task<int> RunClientAsync(string[] arguments)
     {
+        // Read once before connecting: the persistent host does not inherit
+        // this client's stdin, and a connection retry must keep the same list.
+        string? filesJson = null;
+        if (arguments.Contains("--files-stdin"))
+        {
+            if (!Console.IsInputRedirected) return 4;
+            filesJson = await Console.In.ReadToEndAsync();
+            if (string.IsNullOrWhiteSpace(filesJson)) return 4;
+        }
         var shutdownOnly = arguments.Length == 1 &&
             string.Equals(arguments[0], "--shutdown",
                 StringComparison.OrdinalIgnoreCase);
@@ -436,7 +457,7 @@ internal static class Program
                     leaveOpen: true);
                 using var writer = new StreamWriter(client, new UTF8Encoding(false), 4096,
                     leaveOpen: true) { AutoFlush = true };
-                var request = new LibraryRequest(ProtocolVersion, arguments);
+                var request = new LibraryRequest(ProtocolVersion, arguments, filesJson);
                 await writer.WriteLineAsync(JsonSerializer.Serialize(request, JsonOptions));
 
                 while (await reader.ReadLineAsync() is { } responseLine)
@@ -659,7 +680,7 @@ internal static class Program
         }
     }
 
-    private sealed record LibraryRequest(int ProtocolVersion, string[] Arguments);
+    private sealed record LibraryRequest(int ProtocolVersion, string[] Arguments, string? FilesJson = null);
     private sealed record LibraryResponse(string Type, string? Text, int? ExitCode);
     private sealed record CatalogCard(string LibraryKey, int Ordinal, string FilePath,
         string DisplayTitle, string SortTitle, string ReleaseYear, string MediaType,

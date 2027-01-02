@@ -6,6 +6,7 @@ namespace FusePlayer;
 public partial class MainWindow
 {
     private readonly SemaphoreSlim _tmdbActorSyncSlot = new(1, 1);
+    private readonly Dictionary<(string Key, string? Language), HashSet<string>> _waitingActorFiles = [];
 
     private void QueueTmdbActorSynchronization(MediaLibraryData library, string[] files)
     {
@@ -15,10 +16,23 @@ public partial class MainWindow
         var libraryKey = LibraryIndexStore.GetLibraryKey(library);
         var libraryName = library.Name;
         var libraryLanguage = library.Language;
+        var scopeKey = (libraryKey, libraryLanguage);
+        var batch = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
         var id = "tmdb-actors:" + Guid.NewGuid().ToString("N");
-        void Queue()
+        void Queue(bool retry = false)
         {
             if (ApplicationStartup.Cancellation.IsCancellationRequested) return;
+            // A retry already owns a task-center row. Give it its own terminal
+            // state even when a newer batch for the same library is waiting.
+            if (!retry) lock (_waitingActorFiles)
+            {
+                if (_waitingActorFiles.TryGetValue(scopeKey, out var waiting))
+                {
+                    waiting.UnionWith(batch);
+                    return;
+                }
+                _waitingActorFiles.Add(scopeKey, batch);
+            }
             // A root task: do not inherit the catalog operation as a parent.
             Task job;
             using (ExecutionContext.SuppressFlow())
@@ -28,9 +42,23 @@ public partial class MainWindow
 
         async Task RunAsync()
         {
+            try { await RunBatchAsync().ConfigureAwait(false); }
+            finally { TakeBatch(); }
+        }
+
+        void TakeBatch()
+        {
+            lock (_waitingActorFiles)
+                if (ReferenceEquals(_waitingActorFiles.GetValueOrDefault(scopeKey), batch))
+                    _waitingActorFiles.Remove(scopeKey);
+        }
+
+        async Task RunBatchAsync()
+        {
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ApplicationStartup.Cancellation);
             var token = cancellation.Token;
             if (token.IsCancellationRequested) return;
+            using var healthPause = _healthCenterService.DeferAnalysisForAssociation(refresh: false, reserveCatalog: false);
             BackgroundTaskScheduler.OperationHandle task;
             try
             {
@@ -41,7 +69,7 @@ public partial class MainWindow
                         try { cancellation.Cancel(); }
                         catch (ObjectDisposedException) { }
                     },
-                    retry: Queue, element: BackgroundTaskElementResolver.Library(libraryKey, libraryName));
+                    retry: () => Queue(retry: true), element: BackgroundTaskElementResolver.Library(libraryKey, libraryName));
             }
             catch (ObjectDisposedException) { return; }
             using var scope = task.EnterScope();
@@ -54,7 +82,7 @@ public partial class MainWindow
                     waitToken.ThrowIfCancellationRequested();
                     if (_backgroundTaskScheduler.PlaybackMode == PlaybackPriorityMode.Active)
                         task.SetBudgetWait("WaitingForPlaybackIdle", "Lecture en cours — synchronisation des acteurs en attente");
-                    else if (_tmdbSynchronizationInProgress)
+                    else if (_tmdbSynchronizationInProgress || _backgroundTaskScheduler.HasCatalogWork)
                         task.SetBudgetWait("WaitingForCatalogSync", "La synchronisation de la médiathèque est prioritaire");
                     else
                     {
@@ -73,8 +101,13 @@ public partial class MainWindow
                     await _tmdbActorSyncSlot.WaitAsync(token).ConfigureAwait(false);
                 }
                 slotAcquired = true;
+                await WaitForCatalogAsync(token).ConfigureAwait(false);
+                TakeBatch();
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 var completed = await _tmdbMetadataService.SynchronizeActorProfilesAsync(libraryKey,
-                    libraryName, libraryLanguage, files, WaitForCatalogAsync, token).ConfigureAwait(false);
+                    libraryName, libraryLanguage, batch.ToArray(), WaitForCatalogAsync, token).ConfigureAwait(false);
+                BackgroundSchedulerTrace.Event("ACTOR_SYNC_TIMING",
+                    $"library={libraryKey} files={batch.Count} elapsed_ms={System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}");
                 token.ThrowIfCancellationRequested();
                 if (completed) task.Complete();
                 else task.Fail("Certaines fiches d’acteurs restent à synchroniser.");

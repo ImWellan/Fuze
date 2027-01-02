@@ -25,14 +25,14 @@ public partial class MainWindow
     }
 
     private static bool IsCustomSeriesPlaybackPath(string path, TmdbMediaMetadata? metadata, MediaLibraryData library) =>
-        !HasSeriesOrganization(path, metadata, library) && !LocalEpisodeStructure.TrySeason(path, out _) && GetCustomLocalSeasonFolder(path, library,
+        IsOtherSeasonFile(path) || !HasSeriesOrganization(path, metadata, library) && !LocalEpisodeStructure.TrySeason(path, out _) && GetCustomLocalSeasonFolder(path, library,
             GetLibrarySeriesDisplayGroupKey(path, metadata, true, library)) is not null;
 
     private void OpenPrimaryLibraryMedia(string path, MediaLibraryData? library = null, TmdbMediaMetadata? metadata = null)
     {
-        var target = ResolveSeriesPlaybackPath(path, metadata, library);
+        var target = ResolveSeriesPlaybackPath(path, metadata, library, ordered: true);
         if (target is null) { NoRegularSeriesEpisode(); return; }
-        OpenOrResumeLibraryMedia(target, library);
+        OpenOrResumeLibraryMedia(target, library, orderAnchor: path);
     }
 
     private void NoRegularSeriesEpisode()
@@ -54,6 +54,8 @@ public partial class MainWindow
     private bool CanAutomaticallyAdvanceTo(string path)
     {
         if (!HasSeriesAutomaticPlaybackPolicy) return true;
+        if (_episodeOrder is { } plan && (plan.Inserted.ContainsKey(path) || plan.ExtraSeason.Contains(path)))
+            return File.Exists(path);
         var item = Playlist.FirstOrDefault(item => MediaLocationsMatch(item.Location, path));
         TryGetKnownPlaybackMetadata(path, out var metadata);
         var library = FindOwningMediaLibrary(path, null);

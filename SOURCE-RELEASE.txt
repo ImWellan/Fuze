@@ -1,5 +1,5 @@
-Fuze Windows 1.0.7 - corresponding source
-Product source snapshot SHA-256 (APP-SOURCES-SHA256.txt): 039B8FA3F0ED4733AB5C7E47D51A3CAED8F3BD52FB6A495063E34B52E0B59CAA
+Fuze Windows 1.0.8 - corresponding source
+Product source snapshot SHA-256 (APP-SOURCES-SHA256.txt): 83A49C5E4B3E0FBEF9ACDF79346E11FF074FC01B91D99FBC810C29089FA2B155
 Target: win-x64, self-contained .NET, Release
 .NET SDK: 10.0.302
 Inno Setup: 0.0.0.0
@@ -16,6 +16,6 @@ libmpv-2.dll, ffmpeg.exe and vulkan-1.dll in Native/ first. The native recipe,
 sources and patches are included for rebuilding the components.
 
 Local rebuild:
-powershell -NoProfile -File tools/BuildFuzeWindowsSetup.ps1 -Version 1.0.7
+powershell -NoProfile -File tools/BuildFuzeWindowsSetup.ps1 -Version 1.0.8
 Stable packaging additionally needs the matching release signing key and
 a separate distribution review. No private signing key is in this archive.

@@ -119,9 +119,19 @@ static async Task<int> RunTmdbSynchronizationAsync(string[] args)
             Language = GetOption(args, "--language") ?? "system",
             CertificationCountry = GetOption(args, "--certification-country") ?? "US",
             ArtworkLanguagePreference = GetOption(args, "--artwork-language") ?? "library",
-            Folders = [.. folders],
+            Folders = [.. folders, .. GetFolders(args, "--scope-root")],
             Files = [.. GetFiles(args)]
         };
+        if (args.Contains("--files-stdin"))
+        {
+            // UTF-8, one JSON array; EOF closes the batch. Do not reinterpret
+            // an empty or interrupted transfer as a request for all folders.
+            using var input = Console.OpenStandardInput();
+            var paths = await JsonSerializer.DeserializeAsync<string[]>(input);
+            if (paths is not { Length: > 0 } || paths.Any(path => !Path.IsPathFullyQualified(path)))
+                throw new InvalidDataException("Liste de fichiers de synchronisation invalide.");
+            library.Files = [.. paths];
+        }
         var files = await IndexFoldersAsync(folders, library.Files);
         task.Report("Vérification", files.Length, files.Length);
         var service = new TmdbMetadataService();
@@ -447,7 +457,7 @@ static async Task<int> RunMediaEditAsync(string[] args)
         // Merge confirme déjà le remplacement atomique du cache. Le relire en
         // entier juste après l'écriture désérialisait encore plusieurs centaines
         // de Mo et doublait inutilement la durée de chaque association.
-        if (!service.TrySaveMetadataRange(updates))
+        if (!service.TrySaveMetadataRange(updates, explicitMatch: args.Contains("--explicit-match")))
         {
             Console.Error.WriteLine("MEDIA_EDIT_NOT_PERSISTED");
             return 4;
@@ -992,9 +1002,9 @@ static async Task MonitorCancellationFileAsync(string? cancellationFile,
     }
 }
 
-static string[] GetFolders(string[] args) => args
+static string[] GetFolders(string[] args, string option = "--folder") => args
     .Select((argument, index) => (argument, index))
-    .Where(pair => string.Equals(pair.argument, "--folder", StringComparison.OrdinalIgnoreCase) &&
+    .Where(pair => string.Equals(pair.argument, option, StringComparison.OrdinalIgnoreCase) &&
                    pair.index + 1 < args.Length)
     .Select(pair => args[pair.index + 1])
     .Where(Directory.Exists)

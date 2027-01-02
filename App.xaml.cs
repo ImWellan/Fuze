@@ -270,6 +270,7 @@ public partial class App : Application
             {
                 MediaRepository.Shared.LoadSessionMediaState(preparedSession, allowMigration: true, failOnError: true);
                 SeriesOrganizationStore.Load();
+                EpisodeLinkStore.Load();
                 SeriesOrganizationDetailsStore.Load();
                 startup.SetContext("repository.state", "loaded");
                 startup.SetContext("watch_state.state", "loaded");

@@ -130,6 +130,7 @@ public partial class MainWindow
 
     private static MediaLibraryData SnapshotMobileLibrary(MediaLibraryData library, bool includeRecent = false) => new()
         {
+            NavigationId = NavigationService.EnsureLibraryIdentity(library),
             Name = library.Name, Type = library.Type, UseOriginalTitles = library.UseOriginalTitles,
             Folders = [.. library.Folders],
             RecentlyAdded = includeRecent ? (library.RecentlyAdded ?? [])
@@ -344,7 +345,10 @@ public partial class MainWindow
             return new MobileTrack(track.Id, name, language, track.IsForced);
         }).ToArray();
 
-    internal sealed record MobileMediaLaunch(MediaLibraryData Library, string Path);
+    internal sealed record MobileMediaLaunch(MediaLibraryData Library, string Path)
+    {
+        internal string? OrderAnchor { get; init; }
+    }
 
     internal MobileMediaLaunch? ResolveMobileMediaLaunch(string libraryId, string path, bool exactEpisode = false)
     {
@@ -352,8 +356,18 @@ public partial class MainWindow
         if (library is null) return null;
         if (exactEpisode)
             return IsSeriesMedia(GetLibraryCardMetadata(path, library), library) ? new(library, path) : null;
-        var target = ResolveSeriesPlaybackPath(_mediaRepository.ResolvePreferredMovieVersion(path), libraryOverride: library);
-        return target is null ? null : new(library, target);
+        var anchor = _mediaRepository.ResolvePreferredMovieVersion(path);
+        var target = ResolveSeriesPlaybackPath(anchor, libraryOverride: library);
+        if (target is null) return null;
+        if (EpisodeLinkStore.Snapshot.Length > 0 && IsSeriesMedia(GetLibraryCardMetadata(anchor, library), library))
+        {
+            var plan = new EpisodeOrderPlan();
+            var entries = ApplyEpisodeOrder(GetRegularSeriesPlaybackEntries(
+                GetSeriesTmdbId(GetLibraryCardMetadata(anchor, library)), anchor, library), library, plan, sameLibraryOnly: true);
+            if (plan.Active && OrderedStart(entries, plan, ask: false) is { } first)
+                return new(library, first.Path) { OrderAnchor = plan.Inserted.GetValueOrDefault(first.Path)?.After.Path };
+        }
+        return new(library, target);
     }
 
     internal string LaunchMobileMedia(string libraryId, MobileMediaLaunch launch, long? explicitStartPosition = null)
@@ -368,7 +382,8 @@ public partial class MainWindow
                 LibraryIndexStore.GetLibraryKey(library) == libraryId) || !File.Exists(launch.Path)) return "missing";
         if (CanOperateMobilePlayer() && !MediaLocationsMatch(_currentMedia!.Location, launch.Path)) return "busy";
         OpenOrResumeLibraryMedia(launch.Path, launch.Library, playbackOriginOverride: PlaybackLaunchOrigin.FuseLibrary,
-            versionSelectedExplicitly: true, resumeFromMobile: true, explicitStartPosition: explicitStartPosition);
+            versionSelectedExplicitly: true, resumeFromMobile: true, explicitStartPosition: explicitStartPosition,
+            orderAnchor: launch.OrderAnchor);
         return "accepted";
     }
 }

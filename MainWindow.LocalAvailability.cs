@@ -28,6 +28,8 @@ public partial class MainWindow
     private bool _localCompletionRunning;
     private bool _libraryAvailabilityRunning;
     private bool _libraryAvailabilityDirty;
+    private bool _summaryRefreshScheduled;
+    private long _summaryRefreshDue;
     private MediaLibraryData? _availabilityScheduledLibrary;
     private MediaLibraryData? _availabilityRenderedLibrary;
     private string? _availabilityRenderedMediaPath;
@@ -38,7 +40,10 @@ public partial class MainWindow
     private int _localAvailabilityDetailsPersonId;
     private LocalDataCompletionService? _localDataCompletion;
     private LocalDataCompletionService LocalDataCompletion => _localDataCompletion ??=
-        new(_tmdbMetadataService, _localAvailability, _backgroundTaskScheduler);
+        new(_tmdbMetadataService, _localAvailability, _backgroundTaskScheduler)
+        {
+            BeginAssociationWork = () => _healthCenterService.DeferAnalysisForAssociation()
+        };
 
     private void InitializeLocalAvailability()
     {
@@ -221,13 +226,43 @@ public partial class MainWindow
                  !string.IsNullOrWhiteSpace(_libraryDetailMediaPath))
             QueueMediaAvailability(_libraryDetailMediaPath,
                 _libraryDetailMetadata);
-        else if (_selectedMediaLibrary is { } library &&
-                 LibraryFilterBar.Visibility == Visibility.Visible &&
-                 !_tmdbSynchronizationInProgress &&
-                 !_backgroundTaskScheduler.GetTasksSnapshot().Any(task =>
-                     task.Kind == "cache.profile-preparation" &&
-                     task.State == "Running"))
-            QueueLibraryAvailabilitySummary(library, _libraryAllFiles);
+        else if (_selectedMediaLibrary is not null && LibraryFilterBar.Visibility == Visibility.Visible)
+            ScheduleSettledSummary();
+    }
+
+    // Only automatic overview updates are debounced. A user opening a media
+    // detail still gets an immediate targeted check. Never retain old file lists.
+    private void ScheduleSettledSummary()
+    {
+        _summaryRefreshDue = Environment.TickCount64 + 60_000;
+        if (_summaryRefreshScheduled || _isClosing) return;
+        _summaryRefreshScheduled = true;
+        ApplicationStartup.ObserveDiagnosticTask(RefreshWhenSettledAsync());
+    }
+
+    private async Task RefreshWhenSettledAsync()
+    {
+        try
+        {
+            while (!_isClosing && _summaryRefreshDue != 0)
+            {
+                var remaining = _summaryRefreshDue - Environment.TickCount64;
+                if (remaining > 0 || _healthCenterService.CatalogSettling ||
+                    _backgroundTaskScheduler.HasCatalogOrActorWork ||
+                    _backgroundTaskScheduler.PlaybackMode == PlaybackPriorityMode.Active ||
+                    _backgroundTaskScheduler.GetOperationsSnapshot("cache.profile-preparation").Any(t => t.IsOperational))
+                {
+                    await Task.Delay(remaining > 0 ? (int)Math.Min(60_000L, remaining) : 1000,
+                        ApplicationStartup.Cancellation);
+                    continue;
+                }
+                _summaryRefreshDue = 0;
+                if (_selectedMediaLibrary is { } current && LibraryFilterBar.Visibility == Visibility.Visible)
+                    QueueLibraryAvailabilitySummary(current, _libraryAllFiles);
+            }
+        }
+        catch (OperationCanceledException) when (ApplicationStartup.Cancellation.IsCancellationRequested) { }
+        finally { _summaryRefreshScheduled = false; }
     }
 
     private async Task RefreshOpenLocalAvailabilityAsync(bool forceApply = false)
@@ -461,6 +496,21 @@ public partial class MainWindow
         IReadOnlyCollection<string> files)
     {
         if (_isClosing || LibraryLocalAvailabilityText is null) return;
+        var previous = _localAvailability.PeekLibraryValidation(LibraryIndexStore.GetLibraryKey(library), library.Language);
+        if (_backgroundTaskScheduler.HasCatalogOrActorWork || _healthCenterService.CatalogSettling)
+        {
+            _availabilityRenderedLibrary = library;
+            if (previous is not null) ApplyLocalValidationView(previous, checking: false);
+            else
+            {
+                LibraryLocalAvailabilityText.Text = LocalizationService.GetKey("Library.Availability.Checking");
+                LibraryLocalAvailabilityText.ToolTip = null;
+                ApplyLocalCompletionButtonState(null);
+            }
+            ScheduleSettledSummary();
+            return;
+        }
+        _summaryRefreshDue = 0;
         if (_libraryAvailabilityRunning &&
             ReferenceEquals(_availabilityScheduledLibrary, library))
         {
@@ -481,7 +531,6 @@ public partial class MainWindow
             LibraryLocalAvailabilityText.Text = LocalizationService.GetKey("Library.Availability.Checking");
             LibraryLocalAvailabilityText.ToolTip = null;
         }
-        var previous = _localAvailability.PeekLibraryValidation(LibraryIndexStore.GetLibraryKey(library), library.Language);
         if (previous is not null) ApplyLocalValidationView(previous, checking: true);
         else ApplyLocalCompletionButtonState(null);
         _ = EvaluateLibraryAvailabilityAsync(library, paths, generation,
@@ -594,6 +643,7 @@ public partial class MainWindow
         _ = ObserveAsync();
         async Task ObserveAsync()
         {
+            using var association = _healthCenterService.DeferAnalysisForAssociation();
             try
             {
                 var result = await completion.CompleteAssociationAsync(libraryKey, name, language, files, persisted,

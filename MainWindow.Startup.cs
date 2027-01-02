@@ -430,7 +430,8 @@ public partial class MainWindow
                 ApplicationStartup.ObserveDiagnosticTask(RecoverSavedSeriesStructuresAsync());
                 ApplicationStartup.ObserveDiagnosticTask(ResumeOrganizationDetailsAsync());
                 var validation = _localAvailability.RecheckSavedLibrariesAsync(
-                    _startupLibrarySnapshot, _backgroundTaskScheduler, ApplicationStartup.Cancellation);
+                    _startupLibrarySnapshot, _backgroundTaskScheduler, ApplicationStartup.Cancellation,
+                    () => _healthCenterService.CatalogSettling);
                 ApplicationStartup.ObserveDiagnosticTask(validation);
                 var keys = _mediaLibraries.Select(LibraryIndexStore.GetLibraryKey).ToHashSet(StringComparer.Ordinal);
                 var completion = LocalDataCompletion; // Construct UI-owned dependencies before scheduling.

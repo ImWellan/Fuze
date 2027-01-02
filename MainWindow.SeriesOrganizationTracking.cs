@@ -149,7 +149,7 @@ public partial class MainWindow
         if (groups.Count == 0)
             groups.UnionWith(owner.Tracking?.Groups ?? [key[(key.IndexOf('\n') + 1)..]]);
         var known = rebound.Where(member => member.Present).Select(member => member.Source.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var paths = snapshot.Paths.Where(path => known.Contains(path) ||
+        var paths = snapshot.Paths.Where(path => !IsOtherSeasonFile(path)).Where(path => known.Contains(path) ||
             snapshot.Groups.GetValueOrDefault(path) is { } group && groups.Contains(group) &&
             (GetSeriesTmdbId(snapshot.Metadata.GetValueOrDefault(path)) is var id && (id == 0 || id == seriesId)) &&
             (SeriesOrganizationStore.ResolveKey(library.NavigationId, libraryKey, group, path, id) is var addressed &&

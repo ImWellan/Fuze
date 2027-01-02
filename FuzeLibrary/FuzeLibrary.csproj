@@ -29,6 +29,7 @@
     <Compile Include="..\Services\MediaIdentityService.cs" Link="Services\MediaIdentityService.cs" />
     <Compile Include="..\Services\MediaFileFingerprint.cs" Link="Services\MediaFileFingerprint.cs" />
     <Compile Include="..\Services\LibraryIndexStore.cs" Link="Services\LibraryIndexStore.cs" />
+    <Compile Include="..\Services\LibraryMediaTypePolicy.cs" Link="Services\LibraryMediaTypePolicy.cs" />
     <Compile Include="..\Services\TmdbPersonStore.cs" Link="Services\TmdbPersonStore.cs" />
     <Compile Include="..\Services\TmdbSyncCheckpointStore.cs" Link="Services\TmdbSyncCheckpointStore.cs" />
     <Compile Include="..\Services\ActorArtworkCacheDeduplicator.cs" Link="Services\ActorArtworkCacheDeduplicator.cs" />

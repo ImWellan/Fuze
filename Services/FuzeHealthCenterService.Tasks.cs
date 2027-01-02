@@ -24,6 +24,7 @@ internal sealed partial class FuzeHealthCenterService
         public CancellationTokenSource? Cancellation;
         public Task? Execution;
         public bool ForceRefresh;
+        public volatile bool YieldForAssociation;
         public AnalysisJournal? Journal;
         public DiagnosticContext? Context;
         public int MediaCount;
@@ -141,6 +142,11 @@ internal sealed partial class FuzeHealthCenterService
         bool playlistsHidden, bool deep, bool userRequested = true)
     {
         if (Volatile.Read(ref _analysisStopping) != 0) return;
+        if (!userRequested && !deep && AssociationWaitReason() is not null)
+        {
+            Volatile.Write(ref _refreshDirty, 1);
+            return;
+        }
         var current = GetAnalyses().LastOrDefault(task => task.Kind == AnalysisKind(deep) && !task.IsFinal);
         if (current is not null)
         {
@@ -191,7 +197,22 @@ internal sealed partial class FuzeHealthCenterService
         // Scheduler invokes this under its own lock: no UI access or service
         // lock acquisition here, and no bypass of playback/safe-mode admission.
         if (Volatile.Read(ref _analysisStopping) != 0) return "Fermeture de Fuze — checkpoint conservé";
+        if (AssociationWaitReason() is { } reason) return reason;
         return Volatile.Read(ref _analysisExecuting) != 0 ? "Une autre analyse du Centre de santé est en cours" : null;
+    }
+
+    private void YieldAutomaticScanToAssociation()
+    {
+        if (Volatile.Read(ref _analysisExecuting) == 0) return;
+        lock (_analysisGate)
+        {
+            if (_analyses.GetValueOrDefault(false) is not { ForceRefresh: false, Cancellation: { } source } job)
+                return;
+            job.YieldForAssociation = true;
+            // Cooperative stop: let the current resource owner unwind without
+            // blocking the UI or discarding the scan's verified checkpoints.
+            _ = source.CancelAsync();
+        }
     }
 
     private void RegisterAnalysis(AnalysisJob job) => scheduler.RegisterResumableOperation(
@@ -244,6 +265,7 @@ internal sealed partial class FuzeHealthCenterService
                 return;
             }
             var source = new CancellationTokenSource();
+            job.YieldForAssociation = false;
             job.Cancellation = source;
             job.Execution = Task.Run(() => RunAnalysisAsync(job, source));
         }
@@ -256,6 +278,11 @@ internal sealed partial class FuzeHealthCenterService
         BackgroundTaskScheduler.OperationHandle? operation = null;
         try
         {
+            if (AssociationWaitReason() is { } reason)
+            {
+                scheduler.DeferTaskExecution(job.Checkpoint.TaskId, reason);
+                return;
+            }
             operation = scheduler.BeginOperation(job.Checkpoint.TaskId, AnalysisKind(job.Checkpoint.Deep),
                 AnalysisName(job.Checkpoint.Deep), BackgroundWorkPriority.Maintenance,
                 pause: () => InterruptAnalysis(job), cancel: () => InterruptAnalysis(job),
@@ -263,6 +290,22 @@ internal sealed partial class FuzeHealthCenterService
                 resumeBlockReason: AnalysisResumeBlockReason, queuedUtc: job.Checkpoint.CreatedUtc,
                 requirePending: true, element: BackgroundTaskElementResolver.Health);
             operation.SetCheckpointAvailable(true);
+            if (!job.Checkpoint.Deep && !job.ForceRefresh)
+            {
+                lock (_associationGate)
+                {
+                    source.Token.ThrowIfCancellationRequested();
+                    if (AssociationWaitReason() is not null)
+                    {
+                        // An association won the race between admission and BeginOperation.
+                        job.YieldForAssociation = true;
+                        _ = source.CancelAsync();
+                        source.Token.ThrowIfCancellationRequested();
+                    }
+                    Interlocked.Exchange(ref _refreshDirty, 0);
+                    Volatile.Write(ref _lastAutomaticRefreshTick, Environment.TickCount64);
+                }
+            }
             operation.Report(job.Checkpoint.ActiveStage.Length > 0 ? "Reprise — " + job.Checkpoint.ActiveStage : "Préparation",
                 job.Checkpoint.CompletedUnits, Math.Max(job.Checkpoint.TotalUnits, job.Checkpoint.CompletedUnits));
             using var scope = operation.EnterScope();
@@ -288,6 +331,12 @@ internal sealed partial class FuzeHealthCenterService
         {
             // The scheduler state, not a parallel UI boolean, distinguishes a
             // user pause, cancellation and safe process shutdown.
+            if (job.YieldForAssociation && Volatile.Read(ref _analysisStopping) == 0 &&
+                scheduler.TryRequeueRunningCheckpoint(job.Checkpoint.TaskId))
+            {
+                UiPerformanceTrace.Event("HEALTH_SCAN_DEFERRED_FOR_TMDB", $"task={job.Checkpoint.TaskId}");
+                return;
+            }
             var state = GetAnalyses().FirstOrDefault(task => task.Id == job.Checkpoint.TaskId)?.State;
             var finishingOperation = operation ?? new BackgroundTaskScheduler.OperationHandle(scheduler, job.Checkpoint.TaskId);
             if (state == "CancelRequested")

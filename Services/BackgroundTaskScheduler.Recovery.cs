@@ -69,6 +69,12 @@ internal sealed partial class BackgroundTaskScheduler
         if (item.Paused) return ("WaitingForUserResume", "Mise en pause");
         if (SuspendedInSafeMode(item)) return ("WaitingForSafeModePermission", "Mode sans échec");
         if (DeferredByPlaybackLocked(item)) return ("WaitingForPlaybackIdle", "Lecture active");
+        if (item.Kind == "tmdb.actor-prefetch" && item.AdmissionPriority == BackgroundWorkPriority.Offscreen &&
+            CatalogWorkLocked())
+        {
+            ArmCompletionPollLocked(500);
+            return ("WaitingForCatalogSync", "La synchronisation de la médiathèque est prioritaire");
+        }
         if (item.AdmissionPriority == BackgroundWorkPriority.LocalDataCompletion && lender is null &&
             _all.Any(work => work.Resource == item.Resource && work.Started && work.SlotCounted &&
                 work.AdmissionPriority == BackgroundWorkPriority.LocalDataCompletion))

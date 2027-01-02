@@ -40,11 +40,13 @@ internal sealed partial class LocalAvailabilityService
     }
 
     internal async Task RecheckSavedLibrariesAsync(IReadOnlyList<FusePlayer.Models.MediaLibraryData> libraries,
-        BackgroundTaskScheduler scheduler, CancellationToken cancellation)
+        BackgroundTaskScheduler scheduler, CancellationToken cancellation, Func<bool>? shouldWait = null)
     {
         foreach (var library in libraries)
         {
             cancellation.ThrowIfCancellationRequested();
+            while (scheduler.HasCatalogOrActorWork || shouldWait?.Invoke() == true)
+                await Task.Delay(1000, cancellation).ConfigureAwait(false);
             await scheduler.WaitForPlaybackBudgetAsync(cancellation, BackgroundWorkPriority.Offscreen).ConfigureAwait(false);
             var files = await scheduler.Schedule("local-availability.saved-index", BackgroundWorkPriority.Offscreen, BackgroundResource.Sql,
                 _ => MediaRepository.Shared.TryLoadLibraryFast(library, out var cached) ? cached : null,
@@ -234,7 +236,9 @@ internal sealed partial class LocalAvailabilityService
                 return stamp;
             }
             var previous = _validation.Peek(libraryKey, lang);
-            if (previous is not null && detailPath is null) ValidationProgress?.Invoke(previous, true);
+            // Read the shared season file once per pass instead of once per series.
+            var seasonIndex = units.Any(unit => unit.Series > 0) && detailPath is null && forcePaths is null
+                ? MediaRepository.Shared.LoadSeriesArtworkSnapshot() : null;
             var previewsByKey = (previous?.MediaPreviews ?? []).ToDictionary(item => item.Key, StringComparer.Ordinal);
             var causesByKey = (previous?.IncompleteUnits ?? []).ToDictionary(item => item.Key, StringComparer.Ordinal);
             var results = new Dictionary<string, LocalDataValidationEntry>(StringComparer.Ordinal);
@@ -282,7 +286,11 @@ internal sealed partial class LocalAvailabilityService
                     continue;
                 }
                 // Season definitions are small shared metadata, not image payloads.
-                var seasons = unit.Series > 0 ? JsonSerializer.Serialize(MediaRepository.Shared.LoadSeriesSeasons(unit.Series, lang)) : "";
+                var seasons = unit.Series <= 0 ? "" : seasonIndex is null
+                    ? JsonSerializer.Serialize(MediaRepository.Shared.LoadSeriesSeasons(unit.Series, lang))
+                    : JsonSerializer.Serialize((seasonIndex.GetValueOrDefault(TmdbMetadataStore.GetSeriesSeasonsKey(unit.Series, lang)) ?? [])
+                        .Where(s => s is not null && s.SeriesTmdbId == unit.Series && s.SeasonNumber >= 0)
+                        .OrderBy(s => s.SeasonNumber).ToArray());
                 var signature = LocalDataValidationStore.Hash(string.Join('|', unit.Paths.Select(p => manifest.GetValueOrDefault(p)?.Signature ?? "unassociated")) + seasons);
                 // v3 enriches blocking causes/file evidence, not the definition
                 // of already-present complete data. Migrate incompletes first;
@@ -339,7 +347,9 @@ internal sealed partial class LocalAvailabilityService
                     }), cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (view is not null) ValidationProgress?.Invoke(view, checking);
             }
-            if (detailPath is null) await Publish(checking: true).ConfigureAwait(false);
+            if (detailPath is null && work.Count > 0 && previous is not null)
+                ValidationProgress?.Invoke(previous, true);
+            var lastPublished = Stopwatch.GetTimestamp();
             foreach (var item in work)
             {
                 var finished = false;
@@ -418,11 +428,22 @@ internal sealed partial class LocalAvailabilityService
                 }
                 progress?.Invoke(verified, work.Count);
                 operation.Report("Éléments revérifiés", verified, work.Count);
-                if (detailPath is null) await Publish(checking: true).ConfigureAwait(false);
+                // Individual entries are already durable. Batch only the expensive
+                // library-wide counters; the final publication is unconditional for changes.
+                if (detailPath is null && verified < work.Count &&
+                    Stopwatch.GetElapsedTime(lastPublished) >= TimeSpan.FromSeconds(2))
+                {
+                    await Publish(checking: true).ConfigureAwait(false);
+                    lastPublished = Stopwatch.GetTimestamp();
+                }
             }
             // A detail cache hit must not rewrite/repaint a whole library.
             // The first preview-index migration is bookkeeping, not a new scan.
-            if (detailPath is null || verified > 0 || previous?.MediaPreviews is null)
+            if (verified > 0 || previous?.MediaPreviews is null || detailPath is null &&
+                (previous.LastError is not null || previous.ArtifactDirectoryStamp != currentFolders ||
+                 previous.LibraryName != libraryName || previewsByKey.Count != units.Length ||
+                 unitKeys.Values.Any(key => !previewsByKey.ContainsKey(key) ||
+                     results.TryGetValue(key, out var entry) && entry.CheckedUtc > previewsByKey[key].CheckedUtc)))
                 await Publish(checking: false).ConfigureAwait(false);
             var final = _validation.Peek(libraryKey, lang)?.Summary ??
                 LocalDataCompleteness.Snapshot(libraryKey, lang, libraryName, results.Values, currentFolders).Summary;

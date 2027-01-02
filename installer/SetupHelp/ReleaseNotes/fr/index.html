@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Nouveautés de Fuze V1.0.7</title>
+  <title>Nouveautés de Fuze V1.0.8</title>
   <style>
     body { max-width: 65ch; margin: 3rem auto; padding: 0 1.25rem; font: 1rem/1.6 system-ui, sans-serif; }
     li + li { margin-top: .7rem; }
@@ -13,19 +13,28 @@
 <body>
   <nav aria-label="Langue"><a href="../en/index.html" lang="en" hreflang="en">English</a></nav>
   <main>
-    <h1>Nouveautés de Fuze V1.0.7</h1>
+    <h1>Nouveautés de Fuze V1.0.8</h1>
     <h2>Nouveautés</h2>
     <ul>
-      <li><strong>Récemment ajoutés par appareil.</strong> Les invités et les propriétaires voient par défaut les nouveautés des médiathèques partagées avec eux. Tu peux masquer cette section pour chaque appareil dans les paramètres de connexion.</li>
-      <li><strong>Durée de conservation des annulations.</strong> Fuze conserve les annulations pendant 7 jours par défaut. Choisis de 1 à 999 jours, ou 0 pour ne rien conserver. Réduire la durée supprime les annulations expirées et leurs sauvegardes associées, sans toucher aux sauvegardes manuelles ni planifiées.</li>
+      <li><strong>Ordre de lecture personnalisé.</strong> Insère un épisode spécial ou un groupe d’épisodes d’une autre série entre deux épisodes, sans déplacer ni dupliquer les fichiers.</li>
+      <li><strong>Épisodes liés.</strong> Une chaîne sous le bouton de lecture repère les épisodes liés. Le suivi reste commun. Dans la série d’origine, tu peux les lire normalement, les sauter s’ils sont déjà vus, toujours les sauter ou demander une confirmation.</li>
+      <li><strong>Saison « Autre ».</strong> Depuis le menu de la série, crée un espace pour les bonus. Fuze réutilise le dossier « Autre » s’il existe déjà. Un clic droit sur un fichier permet de choisir sa fiche TMDB.</li>
     </ul>
-    <h2>Améliorations et corrections</h2>
+    <h2>Associations TMDB</h2>
     <ul>
-      <li><strong>Sélection sans lecture accidentelle.</strong> En mode sélection, clique n’importe où sur l’affiche pour sélectionner ou désélectionner un média. Le bouton Lecture, le menu et les raccourcis dans les coins disparaissent jusqu’à la sortie du mode. Un clic sur une playlist ne l’ouvre plus pendant la sélection.</li>
-      <li><strong>Suppression des playlists.</strong> Après confirmation, les playlists disparaissent de la liste sans attendre la fin de l’enregistrement dans le journal. Un seul clic suffit.</li>
-      <li><strong>Fiches de séries.</strong> Le synopsis utilise mieux la hauteur de l’affiche. Le bouton « + » s’aligne sur le titre Saisons et les saisons se décalent lorsque tu déplies le texte.</li>
-      <li><strong>Autres médias.</strong> L’espace autour des affiches a été ajusté pour que le bas des fiches reste visible.</li>
+      <li><strong>Films homonymes.</strong> Fuze donne plus de poids à la durée mesurée. Si le titre est exact et que l’écart ne dépasse pas trois minutes, une autre fiche sans durée ne suffit plus à bloquer l’association. Pour un titre exact unique, la tolérance peut atteindre sept minutes.</li>
+      <li><strong>Résultats à confirmer.</strong> Fuze te laisse choisir si deux fiches restent trop proches. Pour réexaminer les fichiers en attente sans relancer toute la médiathèque, ouvre les problèmes de synchronisation et choisis « Synchroniser les problèmes ».</li>
+      <li><strong>Série ou épisode.</strong> « Série entière » reste le choix par défaut. Sélectionne une saison pour choisir un épisode précis sans remplacer la fiche ni les affiches du reste de la série.</li>
+      <li><strong>Ne pas associer.</strong> Cette option retire le lien TMDB et empêche Fuze de le recréer automatiquement. Tu peux rétablir le lien en choisissant une fiche manuellement.</li>
     </ul>
+    <h2>Synchronisation et corrections</h2>
+    <ul>
+      <li><strong>Priorité à la lecture.</strong> Les médias en attente dans toutes les médiathèques passent avant les fiches des acteurs. Les vérifications automatiques du centre de santé attendent une minute après les dernières associations.</li>
+      <li><strong>Médiathèques « Autre vidéo ».</strong> Fuze reconnaît les films et les séries dans la même médiathèque. La synchronisation apparaît dans les tâches dès son démarrage.</li>
+      <li><strong>Synchronisations interrompues.</strong> Une erreur dans une médiathèque n’empêche plus les suivantes de se synchroniser. Fuze gère mieux les longues listes de fichiers et les déplacements, et n’affiche plus une fausse erreur quand une sauvegarde de session se termine en arrière-plan.</li>
+      <li><strong>Galerie TMDB.</strong> Le contour de sélection des affiches est désormais aligné sur l’image.</li>
+    </ul>
+    <footer>© 2026 ImWeLLaN — contributions originales à Fuze. <a href="https://github.com/ImWellan/Fuze/tree/v1.0.8">Sources</a> · <a href="https://github.com/ImWellan/Fuze/blob/v1.0.8/THIRD-PARTY-NOTICES.txt">Avis sur les composants tiers</a></footer>
   </main>
 </body>
 </html>

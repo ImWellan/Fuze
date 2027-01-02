@@ -212,11 +212,19 @@ public sealed class TmdbSeriesSeasonMetadata
     }
 }
 
+internal sealed record OtherSeasonMatch(string Type, int Id, int? SeriesId, int? Season,
+    int? Episode, string Title, string Subtitle, string Overview, string? Artwork,
+    string AirDate, int? RuntimeMinutes, string? ImageReference = null);
+
 /// <summary>
 /// Épisode TMDB et, lorsqu'il existe dans la médiathèque, son chemin local.
 /// </summary>
 public sealed class TmdbSeriesEpisodeMetadata
 {
+    // View only. Never copied into the official episode table.
+    internal string? InsertedAfter { get; init; }
+    internal string? LinkedLabel { get; init; }
+    internal OtherSeasonMatch? OtherMatch { get; set; }
     // An official row with no verified playback path must not guess one from
     // the original catalogue tuple (which may be superseded by adaptation).
     internal bool IsOfficialListEntry { get; set; }

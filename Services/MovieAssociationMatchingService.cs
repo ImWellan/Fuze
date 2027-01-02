@@ -45,7 +45,11 @@ internal static class MovieAssociationMatchingService
         internal bool Exact => TitleMatch is "Exact" or "NumberedTitle";
         internal bool YearMatches => ExpectedYear is not null && ExpectedYear == CandidateYear;
         internal bool YearConflict => ExpectedYear is not null && CandidateYear is not null && !YearMatches;
+        internal bool PlausibleTitle => (Exact || TitleMatch == "NearTitle") && !YearConflict && !NumberConflict;
+        internal double? MeasuredDelta => UsesActualDuration ? RuntimeDifference(CandidateRuntime) : null;
         internal bool DurationClose => RuntimeDifference(CandidateRuntime) is <= 3;
+        internal bool NearTitleWithVerifiedRuntime => TitleMatch == "NearTitle" &&
+            UsesActualDuration && RuntimeDifference(CandidateRuntime) is <= 1;
         internal int Score => ScoreForRuntime(CandidateRuntime);
 
         internal double? RuntimeDifference(int? runtime) =>
@@ -53,13 +57,13 @@ internal static class MovieAssociationMatchingService
 
         internal int ScoreForRuntime(int? runtime)
         {
-            if (!HasTitleEvidence || Interactive && NumberConflict) return BaseScore;
+            if (!HasTitleEvidence || NumberConflict) return BaseScore;
             var delta = RuntimeDifference(runtime);
-            var weight = !Interactive
-                ? delta switch { <= 3 => 10, <= 8 => 6, <= 15 => 2, > 35 => -5, _ => 0 }
-                : UsesActualDuration
-                    ? delta switch { <= 1 => 46, <= 3 => 28, <= 8 => 12, <= 15 => 4, > 35 => -12, _ => 0 }
-                    : delta switch { <= 1 => 12, <= 3 => 8, <= 8 => 4, <= 15 => 2, > 35 => -5, _ => 0 };
+            // The file probe is equally reliable in the worker and the picker.
+            // Never give an entered duration the same weight as a measurement.
+            var weight = UsesActualDuration
+                ? delta switch { <= 1 => 46, <= 3 => 28, <= 8 => 12, <= 15 => 4, > 35 => -12, _ => 0 }
+                : delta switch { <= 1 => 12, <= 3 => 8, <= 8 => 4, <= 15 => 2, > 35 => -5, _ => 0 };
             return BaseScore + weight;
         }
     }
@@ -163,6 +167,7 @@ internal static class MovieAssociationMatchingService
             var (score, match) = candidate == title || candidate == original ? (100, "Exact")
                 : equivalent ? (100, "NumberedTitle")
                 : candidate == baseTitle ? (98, "WithoutNumber")
+                : numbered.Number == input.Number && IsNearTitle(title, candidate) ? (95, "NearTitle")
                 : interactive && (HasOneFinalSDifference(title, candidate) || HasOneFinalSDifference(original, candidate))
                     ? (92, "FinalSVariant")
                 : interactive && (HasOneLetterEdit(title, candidate) || HasOneLetterEdit(original, candidate))
@@ -187,6 +192,39 @@ internal static class MovieAssociationMatchingService
         return new(best + yearScore + sequelScore - (numberConflict ? 50 : 0), matched, kind, expectedYear, year,
             localMinutes, runtime, input.Number, collection, position, numberConflict, confirmed, usesActualDuration,
             best >= 48, interactive);
+    }
+
+    // Normalized Levenshtein similarity >= 95%. Compare the entire title,
+    // never a prefix. Numbers (including sequels) are not spelling mistakes.
+    private static bool IsNearTitle(string left, string right)
+    {
+        var length = Math.Max(left.Length, right.Length);
+        var limit = length / 20;
+        if (limit == 0 || Math.Abs(left.Length - right.Length) > limit ||
+            !left.Where(char.IsDigit).SequenceEqual(right.Where(char.IsDigit))) return false;
+
+        // Only the diagonal band within the edit budget can lead to a match.
+        var row = new int[right.Length + 1];
+        for (var j = 0; j <= right.Length; j++) row[j] = j;
+        for (var i = 1; i <= left.Length; i++)
+        {
+            var start = Math.Max(1, i - limit);
+            var end = Math.Min(right.Length, i + limit);
+            var diagonal = row[start - 1];
+            row[start - 1] = start == 1 ? i : limit + 1;
+            var minimum = limit + 1;
+            for (var j = start; j <= end; j++)
+            {
+                var previous = row[j];
+                var substitution = diagonal + (left[i - 1] == right[j - 1] ? 0 : 1);
+                row[j] = Math.Min(substitution, 1 + Math.Min(previous, row[j - 1]));
+                minimum = Math.Min(minimum, row[j]);
+                diagonal = previous;
+            }
+            if (minimum > limit) return false;
+            if (end < right.Length) row[end + 1] = limit + 1;
+        }
+        return row[right.Length] <= limit;
     }
 
     internal static bool SharesTitlePrefix(string first, string second) =>

@@ -312,7 +312,7 @@ public sealed partial class TmdbMetadataService
     }
 
     public bool TrySaveMetadataRange(IEnumerable<TmdbMediaMetadata> metadataEntries,
-        bool replaceLegacyAutoTitles = false)
+        bool replaceLegacyAutoTitles = false, bool explicitMatch = false)
     {
         var entries = metadataEntries
             .Where(metadata => metadata is not null &&
@@ -321,7 +321,7 @@ public sealed partial class TmdbMetadataService
         if (entries.Length == 0)
             return false;
 
-        if (!_repository.Merge(entries, replaceLegacyAutoTitles))
+        if (!_repository.Merge(entries, replaceLegacyAutoTitles, explicitMatch: explicitMatch))
             return false;
 
         InvalidateMetadataCache();
@@ -398,6 +398,46 @@ public sealed partial class TmdbMetadataService
         }
 
         return ordered;
+    }
+
+    // The picker only needs the list, not a synchronization of every poster,
+    // episode still or local association in the selected series.
+    internal sealed record AssociationRow(int Id, int Number, string Name, OtherSeasonMatch? Match = null);
+
+    internal async Task<AssociationRow[]> AssociationSeasonsAsync(
+        int seriesId, string language, CancellationToken cancellation)
+    {
+        var token = _credentials.LoadToken();
+        if (seriesId <= 0 || string.IsNullOrWhiteSpace(token)) return [];
+        var detail = await GetAsync<TmdbTvDetail>(
+            $"tv/{seriesId}?language={Uri.EscapeDataString(ResolveLanguage(language))}", token, cancellation,
+            captureCollection: false);
+        if (detail.Id != seriesId) return [];
+        return detail.Seasons.Where(s => s.Id > 0 && s.SeasonNumber >= 0)
+            .OrderBy(s => s.SeasonNumber).Select(s => new AssociationRow(s.Id, s.SeasonNumber, s.Name ?? "")).ToArray();
+    }
+
+    internal async Task<AssociationRow[]> AssociationEpisodesAsync(
+        int seriesId, string seriesTitle, int seasonId, int seasonNumber, string language, CancellationToken cancellation)
+    {
+        var token = _credentials.LoadToken();
+        if (seriesId <= 0 || seasonId <= 0 || seasonNumber < 0 || string.IsNullOrWhiteSpace(token)) return [];
+        var detail = await GetAsync<TmdbTvSeasonDetail>(
+            $"tv/{seriesId}/season/{seasonNumber}?language={Uri.EscapeDataString(ResolveLanguage(language))}", token, cancellation,
+            captureCollection: false);
+        if (detail.Id != seasonId) return [];
+        return detail.Episodes.Where(e => e.Id > 0 && e.EpisodeNumber >= 0)
+            .OrderBy(e => e.EpisodeNumber).Select(e => new AssociationRow(e.Id, e.EpisodeNumber, e.Name ?? "",
+                new OtherSeasonMatch("episode", e.Id, seriesId, seasonNumber, e.EpisodeNumber,
+                    $"{seriesTitle} — S{seasonNumber:00}E{e.EpisodeNumber:00}", e.Name ?? "", e.Overview ?? "",
+                    null, e.AirDate ?? "", e.Runtime, e.StillPath))).ToArray();
+    }
+
+    internal async Task<string?> CacheOtherArtworkAsync(OtherSeasonMatch match, CancellationToken cancellation)
+    {
+        var token = _credentials.LoadToken();
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        return await CacheImageAsync(match.ImageReference, $"other-{match.Type}", match.Id, token, cancellation);
     }
 
     /// <summary>
@@ -599,6 +639,7 @@ public sealed partial class TmdbMetadataService
 
         var entries = LoadCachedMetadata().Values
             .Where(entry => !string.IsNullOrWhiteSpace(entry.FilePath))
+            .Where(entry => !LocalEpisodeStructure.IsOtherFile(entry.FilePath))
             .Where(entry => indexed is null || indexed.Contains(NormalizeFilePath(entry.FilePath)))
             .Where(entry => IsPathUnderAnyRoot(entry.FilePath, roots))
             .Select(entry => new
@@ -1824,6 +1865,49 @@ public sealed partial class TmdbMetadataService
         return completed;
     }
 
+    // Keep a single task, checkpoint and report for a mixed library. Only the
+    // per-file matching context changes; never retag the user's library.
+    private const string MixedSeriesContext = "tmdb:series-in-mixed-library";
+
+    private sealed record SyncMediaPlan(MediaLibraryData Library, MediaLibraryData Series,
+        HashSet<string> SeriesFiles, bool Mixed)
+    {
+        public MediaLibraryData ForFile(string path) => SeriesFiles.Contains(path) ? Series : Library;
+    }
+
+    private SyncMediaPlan PlanMediaSync(MediaLibraryData library, IReadOnlyCollection<string> files,
+        CancellationToken cancellationToken)
+    {
+        var series = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (LibraryMediaTypePolicy.ContentKinds(library.Type) != LibraryContentKinds.Mixed)
+        {
+            if (IsSeriesLibrary(library.Type)) series.UnionWith(files);
+            return new(library, library, series, false);
+        }
+
+        var known = LoadCachedMetadataSummariesForFiles(files);
+        foreach (var path in files)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var kind = LibraryMediaTypePolicy.MetadataKind(known.GetValueOrDefault(path));
+            // Trust an existing match over a misleading file name. A year or
+            // a numbered sequel alone is never evidence of a TV episode.
+            if (kind == LibraryMediaKind.Series || (kind == LibraryMediaKind.Unknown &&
+                (EpisodePattern().IsMatch(Path.GetFileNameWithoutExtension(path).Replace('_', ' ')) ||
+                 LocalEpisodeStructure.TryNumbers(path, out _, out _) ||
+                 LocalEpisodeStructure.TrySeasonName(Path.GetFileName(Path.GetDirectoryName(path)), out _))))
+                series.Add(path);
+        }
+        var tv = new MediaLibraryData
+        {
+            Name = library.Name, Type = MixedSeriesContext, Language = library.Language,
+            CertificationCountry = library.CertificationCountry,
+            ArtworkLanguagePreference = library.ArtworkLanguagePreference,
+            UseOriginalTitles = library.UseOriginalTitles, Folders = library.Folders
+        };
+        return new(library, tv, series, true);
+    }
+
     public async Task<TmdbSynchronizationReport> SynchronizeLibraryAsync(MediaLibraryData library,
         IReadOnlyCollection<string> files, IProgress<string>? progress = null,
         CancellationToken cancellationToken = default, bool forceRefresh = false,
@@ -1839,12 +1923,27 @@ public sealed partial class TmdbMetadataService
         if (string.IsNullOrWhiteSpace(token))
             throw new TmdbNotConfiguredException();
 
-        if (!SupportsMetadata(library.Type))
+        if (!LibraryMediaTypePolicy.SupportsTmdb(library.Type))
             return new TmdbSynchronizationReport(0, 0, 0, files.Count, 0,
                 Inspected: files.Count);
 
-        if (IsSeriesLibrary(library.Type))
-            _repository.ReconcileEpisodeFiles(library, files, cancellationToken);
+        if ((LibraryMediaTypePolicy.ContentKinds(library.Type) & LibraryContentKinds.Series) != 0)
+        {
+            // Keep extras in the file index, but never use them to infer,
+            // repair or update the parent series (including single-file scans).
+            files = files.Where(file => !LocalEpisodeStructure.IsOtherFile(file)).ToArray();
+            if (files.Count == 0) return new TmdbSynchronizationReport(0, 0, 0, 0, 0, Inspected: 0);
+        }
+        var excluded = TmdbMetadataStore.ExcludedMatchPaths();
+        if (excluded.Count > 0)
+        {
+            files = files.Where(file => !excluded.Contains(file)).ToArray();
+            if (files.Count == 0) return new TmdbSynchronizationReport(0, 0, 0, 0, 0, Inspected: 0);
+        }
+        var plan = PlanMediaSync(library, files, cancellationToken);
+        var hasSeries = plan.SeriesFiles.Count > 0;
+        if (hasSeries)
+            _repository.ReconcileEpisodeFiles(plan.Series, plan.SeriesFiles, cancellationToken);
 
         var cache = new Dictionary<string, TmdbMediaMetadata>(
             LoadCachedMetadataForFiles(files),
@@ -1859,21 +1958,17 @@ public sealed partial class TmdbMetadataService
             synchronizationKey ?? LibraryIndexStore.GetLibraryKey(library),
             library.Name);
         var signature = TmdbSyncCheckpointStore.Signature(files) +
-            (IsSeriesLibrary(library.Type) ? "|exact-episode-v1" : "");
+            (plan.Mixed ? "|mixed-v1" : hasSeries ? "|exact-episode-v1" : "");
         var restored = checkpoint.Begin(signature, resumeRequested);
         var language = ResolveLanguage(library.Language);
-        var seriesContext = IsSeriesLibrary(library.Type);
-        var sharedMovieMetadata = seriesContext
-            ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, string>(
-                FuzeCatalogDatabase.LoadMovieCanonicalPaths(files),
-                StringComparer.OrdinalIgnoreCase);
+        var sharedMovieMetadata = FuzeCatalogDatabase.LoadMovieCanonicalPaths(
+            files.Where(file => !plan.SeriesFiles.Contains(file)));
         if (resumeRequested && !restored.ExistingRun && files.Count > 0 &&
             files.All(file => File.Exists(file) &&
                 cache.TryGetValue(file, out var entry) &&
                 entry.FileLastWriteTimeUtc == File.GetLastWriteTimeUtc(file) &&
-                HasUsableFinalTmdbAssociation(library, file, entry)) &&
-            (!seriesContext || cache.Values.Where(entry =>
+                HasUsableFinalTmdbAssociation(plan.ForFile(file), file, entry)) &&
+            (!hasSeries || cache.Values.Where(entry =>
                     entry.SeasonNumber is >= 0 && entry.EpisodeNumber is >= 0)
                 .All(entry => !string.IsNullOrWhiteSpace(entry.SecondaryText))))
         {
@@ -1904,13 +1999,14 @@ public sealed partial class TmdbMetadataService
         {
             BackgroundSchedulerTrace.Event("SYNC_STAGE_RESTORED",
                 $"run={restored.RunId} stage=metadata status=Completed");
-            return await CompleteSynchronizationStagesAsync(library, files,
-                initialMetadata, [], files.Count, language, seriesContext,
+            return await CompleteSynchronizationStagesAsync(plan, files,
+                initialMetadata, [], files.Count, language,
                 token, progress, cancellationToken, forceRefresh, checkpoint,
                 restored);
         }
         checkpoint.SetStage(TmdbSyncCheckpointStore.Metadata, "Running", files.Count);
-        if (IsSeriesLibrary(library.Type))
+        var metadataStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (hasSeries && !plan.Mixed)
         {
             // Réparer d'abord les anciennes associations concurrentes. Ainsi
             // la sélection de la fiche canonique est déjà utilisée pour les
@@ -1944,25 +2040,26 @@ public sealed partial class TmdbMetadataService
         // de recréer une seconde série non associée simplement parce que le
         // nom Windows (« Opération Spéciale Lioness ») diffère du titre TMDB
         // (« Lioness »).
-        var associationLookupEntries = seriesContext
+        var associationLookupEntries = hasSeries
             ? LoadCachedMetadata().Values
             : cache.Values;
-        var associatedSeriesTemplatesByScope = seriesContext
+        var associatedSeriesTemplatesByScope = hasSeries
             ? BuildAssociatedSeriesTemplatesByScope(associationLookupEntries,
-                library)
+                plan.Series)
             : new Dictionary<string, TmdbMediaMetadata>(
                 StringComparer.OrdinalIgnoreCase);
-        if (seriesContext)
+        if (hasSeries)
         {
             // Une synchronisation explicite doit aussi actualiser les fiches
             // déjà présentes, même si leurs fichiers n'ont pas changé. La
             // vérification ciblée de la route Saison 0 reste beaucoup plus
             // légère qu'une reconstruction complète de chaque épisode.
-            var relevantScopes = files
-                .Select(file => GetSeriesAssociationScope(library, file))
+            var relevantScopes = plan.SeriesFiles
+                .Select(file => GetSeriesAssociationScope(plan.Series, file))
                 .Where(scope => !string.IsNullOrWhiteSpace(scope))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var relevantSeriesIds = cache.Values
+            var seriesRows = cache.Values.Where(row => plan.SeriesFiles.Contains(row.FilePath)).ToArray();
+            var relevantSeriesIds = seriesRows
                 .Select(GetAssociatedSeriesId)
                 .Concat(associatedSeriesTemplatesByScope
                     .Where(pair => relevantScopes.Contains(pair.Key))
@@ -1978,7 +2075,7 @@ public sealed partial class TmdbMetadataService
                 // SeriesOverview, le clonage seul ne le remplira jamais.
                 // Charger le synopsis de la fiche TV une seule fois par série
                 // et le propager aux épisodes déjà associés avant le clonage.
-                var seriesEntries = cache.Values.Where(entry =>
+                var seriesEntries = seriesRows.Where(entry =>
                     GetAssociatedSeriesId(entry) == relevantSeriesId).ToArray();
                 var seriesTemplatePairs = associatedSeriesTemplatesByScope
                     .Where(pair => GetAssociatedSeriesId(pair.Value) ==
@@ -2037,7 +2134,7 @@ public sealed partial class TmdbMetadataService
                     var entryScopes = seriesEntries.Select(entry =>
                             !string.IsNullOrWhiteSpace(entry.AssociationScope)
                                 ? NormalizePathScope(entry.AssociationScope)
-                                : GetSeriesAssociationScope(library,
+                                : GetSeriesAssociationScope(plan.Series,
                                     entry.FilePath))
                         .Where(scope => !string.IsNullOrWhiteSpace(scope));
                     var castScopes = entryScopes
@@ -2051,7 +2148,7 @@ public sealed partial class TmdbMetadataService
                             var entryScope = !string.IsNullOrWhiteSpace(
                                 entry.AssociationScope)
                                 ? NormalizePathScope(entry.AssociationScope)
-                                : GetSeriesAssociationScope(library,
+                                : GetSeriesAssociationScope(plan.Series,
                                     entry.FilePath);
                             return string.Equals(entryScope, scope,
                                 StringComparison.OrdinalIgnoreCase);
@@ -2166,7 +2263,7 @@ public sealed partial class TmdbMetadataService
                     template.SpecialEpisodeCountLoaded = true;
                 }
 
-                foreach (var entry in cache.Values.Where(entry =>
+                foreach (var entry in seriesRows.Where(entry =>
                              GetAssociatedSeriesId(entry) == relevantSeriesId))
                 {
                     if (entry.SpecialEpisodeCount == specialCount &&
@@ -2184,11 +2281,14 @@ public sealed partial class TmdbMetadataService
             var verifiedFiles = 0;
             foreach (var file in files)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                await BackgroundTaskScheduler.Shared.WaitForPlaybackBudgetAsync(cancellationToken,
+                    BackgroundWorkPriority.UserSynchronization).ConfigureAwait(false);
+                var fileLibrary = plan.ForFile(file);
+                var seriesContext = plan.SeriesFiles.Contains(file);
                 BackgroundTaskScheduler.Shared.ReportParentStage("Vérification", verifiedFiles++, files.Count);
                 if (!File.Exists(file))
                 {
-                    problems.Add(CreateSynchronizationProblem(library, file, null,
+                    problems.Add(CreateSynchronizationProblem(fileLibrary, file, null,
                         "Fichier introuvable", "Le fichier n’existe plus à cet emplacement."));
                     continue;
                 }
@@ -2213,8 +2313,11 @@ public sealed partial class TmdbMetadataService
                 // à jour » sans repasser par cette validation locale.
                 progress?.Report($"Vérification — {Path.GetFileName(file)}");
                 var fileTimestamp = File.GetLastWriteTimeUtc(file);
+                if (plan.Mixed && cache.TryGetValue(file, out var pinned) &&
+                    pinned.IsManualAssociation && HasUsableTmdbAssociation(pinned))
+                    continue;
                 var persistedSeriesScope = seriesContext
-                    ? GetSeriesAssociationScope(library, file)
+                    ? GetSeriesAssociationScope(fileLibrary, file)
                     : string.Empty;
                 var hasAssociatedScopeTemplate = seriesContext &&
                     !string.IsNullOrWhiteSpace(persistedSeriesScope) &&
@@ -2257,7 +2360,7 @@ public sealed partial class TmdbMetadataService
                         existing.Overview)) &&
                     existing.FileLastWriteTimeUtc == fileTimestamp &&
                     !string.IsNullOrWhiteSpace(existing.DisplayTitle) &&
-                    IsCachedMetadataCompatibleWithFile(library, file, existing) &&
+                    IsCachedMetadataCompatibleWithFile(fileLibrary, file, existing) &&
                     existing.MetadataSchemaVersion >= CurrentMetadataSchemaVersion &&
                     !(string.Equals(existing.MediaType, "movie",
                         StringComparison.OrdinalIgnoreCase) && !existing.MovieCollectionLoaded) &&
@@ -2280,7 +2383,7 @@ public sealed partial class TmdbMetadataService
                         // TMDB ni les métadonnées; cela verrouille seulement
                         // l'association contre les futures collisions de
                         // cache entre deux dossiers de séries.
-                        var legacyScope = GetSeriesAssociationScope(library, file);
+                        var legacyScope = GetSeriesAssociationScope(fileLibrary, file);
                         if (!string.IsNullOrWhiteSpace(legacyScope))
                         {
                             existing.AssociationScope = legacyScope;
@@ -2294,10 +2397,10 @@ public sealed partial class TmdbMetadataService
                 progress?.Report(Path.GetFileName(file));
                 try
                 {
-                    var parsed = seriesContext ? ParseFileName(library, file) : null;
+                    var parsed = seriesContext ? ParseFileName(fileLibrary, file) : null;
                     var hadIncompatibleAssociation = seriesContext &&
                         cache.TryGetValue(file, out var previousAssociation) &&
-                        !IsCachedMetadataCompatibleWithFile(library, file,
+                        !IsCachedMetadataCompatibleWithFile(fileLibrary, file,
                             previousAssociation);
                     // La requête TMDB seule n'est pas une portée suffisante:
                     // deux dossiers locaux peuvent produire un titre identique
@@ -2305,7 +2408,7 @@ public sealed partial class TmdbMetadataService
                     // série empêche qu'une fiche (et surtout ses images) soit
                     // clonée dans une autre série pendant la même passe.
                     var seriesScope = seriesContext && parsed is not null
-                        ? GetSeriesAssociationScope(library, file)
+                        ? GetSeriesAssociationScope(fileLibrary, file)
                         : string.Empty;
                     var seriesCacheKey = seriesContext && parsed is not null &&
                                          !string.IsNullOrWhiteSpace(parsed.Query)
@@ -2374,7 +2477,7 @@ public sealed partial class TmdbMetadataService
                         }
                         else
                         {
-                            metadata = await MatchFileAsync(library, file,
+                            metadata = await MatchFileAsync(fileLibrary, file,
                                 language, token, cancellationToken,
                                 // Une seule fiche par série télécharge la
                                 // distribution; les épisodes suivants réutilisent
@@ -2405,7 +2508,7 @@ public sealed partial class TmdbMetadataService
                             continue;
                         }
 
-                        problems.Add(CreateSynchronizationProblem(library, file, parsed,
+                        problems.Add(CreateSynchronizationProblem(fileLibrary, file, parsed,
                             movieNeedsConfirmation ? "Association TMDB à confirmer" : hadIncompatibleAssociation
                                 ? "Association incorrecte"
                                 : hadPreviousAssociation || !seriesContext
@@ -2445,8 +2548,8 @@ public sealed partial class TmdbMetadataService
                     // annuler toute une médiathèque. Les correspondances déjà
                     // obtenues seront conservées et le fichier sera signalé comme
                     // échoué dans le rapport final.
-                    problems.Add(CreateSynchronizationProblem(library, file,
-                        seriesContext ? ParseFileName(library, file) : null,
+                    problems.Add(CreateSynchronizationProblem(fileLibrary, file,
+                        seriesContext ? ParseFileName(fileLibrary, file) : null,
                         "Métadonnées impossibles à charger",
                         "La requête TMDB a dépassé le délai d’attente."));
                 }
@@ -2462,8 +2565,8 @@ public sealed partial class TmdbMetadataService
                 catch (Exception exception) when (exception is HttpRequestException or
                                                   JsonException or IOException or UnauthorizedAccessException)
                 {
-                    problems.Add(CreateSynchronizationProblem(library, file,
-                        seriesContext ? ParseFileName(library, file) : null,
+                    problems.Add(CreateSynchronizationProblem(fileLibrary, file,
+                        seriesContext ? ParseFileName(fileLibrary, file) : null,
                         "Métadonnées impossibles à charger", exception.Message));
                 }
             }
@@ -2501,25 +2604,27 @@ public sealed partial class TmdbMetadataService
             if (pendingWrites.Count > 0)
                 _repository.Merge(pendingWrites);
             InvalidateMetadataCache();
-            if (seriesContext)
+            if (hasSeries && !plan.Mixed)
                 ReconcileDuplicateSeriesAssociations(library, files);
             InvalidateMetadataCache();
         }
 
         checkpoint.SetStage(TmdbSyncCheckpointStore.Metadata, "Completed",
             files.Count, inspected);
+        BackgroundSchedulerTrace.Event("CATALOG_METADATA_TIMING",
+            $"run={restored.RunId} files={inspected} elapsed_ms={System.Diagnostics.Stopwatch.GetElapsedTime(metadataStarted).TotalMilliseconds:F0}");
         BackgroundTaskScheduler.Shared.ReportParentStage("Vérification", files.Count, files.Count);
-        return await CompleteSynchronizationStagesAsync(library, files,
-            initialMetadata, problems, inspected, language, seriesContext,
+        return await CompleteSynchronizationStagesAsync(plan, files,
+            initialMetadata, problems, inspected, language,
             token, progress, cancellationToken, forceRefresh, checkpoint,
             restored);
     }
 
     private async Task<TmdbSynchronizationReport> CompleteSynchronizationStagesAsync(
-        MediaLibraryData library, IReadOnlyCollection<string> files,
+        SyncMediaPlan plan, IReadOnlyCollection<string> files,
         IReadOnlyDictionary<string, TmdbMediaMetadata> initialMetadata,
         IReadOnlyCollection<TmdbSynchronizationProblem> problems, int inspected,
-        string language, bool seriesContext, string token,
+        string language, string token,
         IProgress<string>? progress, CancellationToken cancellationToken,
         bool forceRefresh, TmdbSyncCheckpointStore checkpoint,
         TmdbSyncCheckpointStore.Snapshot restored)
@@ -2528,14 +2633,16 @@ public sealed partial class TmdbMetadataService
         // Les modèles de série évitent les requêtes N+1, mais ne contiennent
         // pas les noms des autres épisodes. Compléter chaque saison en bloc
         // APRÈS leur publication, sans dépendre de l'ouverture d'une fiche.
+        var seriesContext = plan.SeriesFiles.Count > 0;
         var episodeComplete = !seriesContext ||
             restored.Completed(TmdbSyncCheckpointStore.Episodes);
         if (seriesContext && !restored.Completed(TmdbSyncCheckpointStore.Episodes))
         {
             checkpoint.SetStage(TmdbSyncCheckpointStore.Episodes, "Running");
+            var episodeStarted = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                var episodeSuccess = await SynchronizeEpisodeNamesAsync(files, language, token,
+                var episodeSuccess = await SynchronizeEpisodeNamesAsync(plan.SeriesFiles, language, token,
                     forceRefresh, cancellationToken, progress);
                 episodeComplete = episodeSuccess;
                 checkpoint.SetStage(TmdbSyncCheckpointStore.Episodes,
@@ -2551,6 +2658,11 @@ public sealed partial class TmdbMetadataService
                 progress?.Report($"Noms d'épisodes non actualisés : {exception.Message}");
                 checkpoint.SetStage(TmdbSyncCheckpointStore.Episodes, "Failed", errors: 1);
             }
+            finally
+            {
+                BackgroundSchedulerTrace.Event("CATALOG_EPISODE_TIMING",
+                    $"run={restored.RunId} completed={episodeComplete} elapsed_ms={System.Diagnostics.Stopwatch.GetElapsedTime(episodeStarted).TotalMilliseconds:F0}");
+            }
         }
         else if (!seriesContext)
             checkpoint.SetStage(TmdbSyncCheckpointStore.Episodes, "Completed");
@@ -2562,8 +2674,9 @@ public sealed partial class TmdbMetadataService
         // écritures et la réconciliation des séries. Les échecs temporaires
         // et les compteurs accumulés pendant les étapes intermédiaires ne
         // peuvent donc plus produire une correspondance ou un problème fantôme.
+        var excludedAtCompletion = TmdbMetadataStore.ExcludedMatchPaths();
         var finalFiles = files
-            .Where(file => !string.IsNullOrWhiteSpace(file))
+            .Where(file => !string.IsNullOrWhiteSpace(file) && !excludedAtCompletion.Contains(file))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var finalMetadata = LoadCachedMetadataForFiles(finalFiles);
@@ -2575,6 +2688,7 @@ public sealed partial class TmdbMetadataService
         var modified = 0;
         foreach (var file in finalFiles)
         {
+            var library = plan.ForFile(file);
             var exists = File.Exists(file);
             finalMetadata.TryGetValue(file, out var metadata);
             if (!exists || !HasUsableFinalTmdbAssociation(library, file, metadata))
@@ -2584,7 +2698,7 @@ public sealed partial class TmdbMetadataService
                         StringComparison.OrdinalIgnoreCase));
                 finalProblems.Add(reported ?? CreateSynchronizationProblem(
                     library, file,
-                    seriesContext ? ParseFileName(library, file) : null,
+                    plan.SeriesFiles.Contains(file) ? ParseFileName(library, file) : null,
                     exists ? "Sans correspondance TMDB" : "Fichier introuvable",
                     exists
                         ? "Aucune association TMDB valide n'est enregistrée pour ce fichier."
@@ -2615,6 +2729,7 @@ public sealed partial class TmdbMetadataService
         if (!restored.Completed(TmdbSyncCheckpointStore.Thumbnails))
         {
             checkpoint.SetStage(TmdbSyncCheckpointStore.Thumbnails, "Running");
+            var thumbnailStarted = System.Diagnostics.Stopwatch.GetTimestamp();
             progress?.Report("Préparation des miniatures…");
             await BackgroundTaskScheduler.Shared.Schedule("worker.sync-thumbnails",
                 BackgroundWorkPriority.UserSynchronization, BackgroundResource.Image,
@@ -2622,6 +2737,8 @@ public sealed partial class TmdbMetadataService
                     cancellationToken: thumbnailToken, includeProfiles: false),
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             checkpoint.SetStage(TmdbSyncCheckpointStore.Thumbnails, "Completed");
+            BackgroundSchedulerTrace.Event("CATALOG_THUMBNAIL_TIMING",
+                $"run={restored.RunId} elapsed_ms={System.Diagnostics.Stopwatch.GetElapsedTime(thumbnailStarted).TotalMilliseconds:F0}");
         }
         checkpoint.SetStage(TmdbSyncCheckpointStore.Finalize,
             episodeComplete ? "Completed" : "Failed", finalFiles.Length,
@@ -2739,6 +2856,8 @@ public sealed partial class TmdbMetadataService
             await waitForCatalog(cancellationToken).ConfigureAwait(false);
             var results = await Task.WhenAll(batch.Select(async personId =>
             {
+                // Recheck before admission, never while holding a scheduler slot.
+                await waitForCatalog(cancellationToken).ConfigureAwait(false);
                 try
                 {
                     var person = await BackgroundTaskScheduler.Shared.ScheduleAsync(
@@ -3762,7 +3881,8 @@ public sealed partial class TmdbMetadataService
 
     private async Task<T> GetAsync<T>(string pathAndQuery, string token,
         CancellationToken cancellationToken, bool allowMissingSource = false,
-        BackgroundWorkPriority? workPriority = null, Action<string, string?>? requestProgress = null)
+        BackgroundWorkPriority? workPriority = null, Action<string, string?>? requestProgress = null,
+        bool captureCollection = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var key = $"tmdb-json:{typeof(T).FullName}:{pathAndQuery}:{token.GetHashCode()}";
@@ -3774,7 +3894,8 @@ public sealed partial class TmdbMetadataService
             ? _targetedResponses.Value : null;
         if (cache?.TryGetValue(key, out var cached) == true && cached is T value)
         {
-            await CaptureRegularCollectionFactsAsync(pathAndQuery, value, cancellationToken, workPriority).ConfigureAwait(false);
+            if (captureCollection)
+                await CaptureRegularCollectionFactsAsync(pathAndQuery, value, cancellationToken, workPriority).ConfigureAwait(false);
             return value;
         }
         requestProgress?.Invoke("NetworkQueued", null);
@@ -3804,7 +3925,8 @@ public sealed partial class TmdbMetadataService
             cache.TryAdd(key, result);
         }
         if (result is TmdbImagesResponse images) RememberArtworkResponse(pathAndQuery, images, cancellationToken);
-        await CaptureRegularCollectionFactsAsync(pathAndQuery, result, cancellationToken, workPriority).ConfigureAwait(false);
+        if (captureCollection)
+            await CaptureRegularCollectionFactsAsync(pathAndQuery, result, cancellationToken, workPriority).ConfigureAwait(false);
         return result;
     }
 
@@ -4081,6 +4203,7 @@ public sealed partial class TmdbMetadataService
     private static ParsedFileName ParseFileName(MediaLibraryData library, string file)
     {
         var rawName = Path.GetFileNameWithoutExtension(file);
+        if (library.Type == MixedSeriesContext) rawName = rawName.Replace('_', ' ');
         var episodeMatch = EpisodePattern().Match(rawName);
         int? season = null;
         int? episode = null;
@@ -4119,7 +4242,14 @@ public sealed partial class TmdbMetadataService
         // « 06 - titre ».
         var seriesDirectory = directories.FirstOrDefault(directory =>
             !LocalEpisodeStructure.TrySeasonName(directory, out _));
-        if (IsSeriesLibrary(library.Type) &&
+        if (library.Type == MixedSeriesContext && episodeMatch.Success &&
+            !string.IsNullOrWhiteSpace(NormalizeTitle(nameWithoutEpisode)))
+        {
+            // A generic directory like "Downloads" can contain several shows.
+            // A title preceding S01E02 or 1x02 identifies this particular show.
+            nameWithoutEpisode = nameWithoutEpisode.TrimEnd(' ', '-', '.', '_');
+        }
+        else if (IsSeriesLibrary(library.Type) &&
             !string.IsNullOrWhiteSpace(seriesDirectory))
         {
             nameWithoutEpisode = seriesDirectory;
@@ -4175,6 +4305,7 @@ public sealed partial class TmdbMetadataService
         var result = new Dictionary<string, TmdbMediaMetadata>(
             StringComparer.OrdinalIgnoreCase);
         var scopedEntries = entries
+            .Where(entry => !LocalEpisodeStructure.IsOtherFile(entry.FilePath))
             .Select(entry => new
             {
                 Entry = entry,
@@ -4344,6 +4475,23 @@ public sealed partial class TmdbMetadataService
         try
         {
             var fullFile = Path.GetFullPath(file);
+            if (library.Type == MixedSeriesContext)
+            {
+                var raw = Path.GetFileNameWithoutExtension(fullFile).Replace('_', ' ');
+                var marker = EpisodePattern().Match(raw);
+                if (marker.Success)
+                {
+                    var title = NormalizeTitle(raw[..marker.Index]);
+                    if (title.Length > 0)
+                    {
+                        var parent = Directory.GetParent(fullFile);
+                        if (parent is not null && LocalEpisodeStructure.TrySeasonName(parent.Name, out _))
+                            parent = parent.Parent;
+                        if (parent is not null)
+                            return $"{NormalizePathScope(parent.FullName)}|flat:{title.ToLowerInvariant()}";
+                    }
+                }
+            }
             var current = Directory.GetParent(fullFile);
             var roots = (library.Folders ?? [])
                 .Where(folder => !string.IsNullOrWhiteSpace(folder))
@@ -4509,12 +4657,7 @@ public sealed partial class TmdbMetadataService
     }
 
     private static bool IsSeriesLibrary(string? type) =>
-        type?.Trim().ToLowerInvariant() is "tv" or "television" or "series" or "anime" or "other-series";
-
-    private static bool SupportsMetadata(string? type) =>
-        type?.Trim().ToLowerInvariant() is "movie" or "film" or "films" or
-        "animated-movie" or "documentary" or
-        "tv" or "television" or "series" or "anime" or "other-series";
+        type == MixedSeriesContext || LibraryMediaTypePolicy.ContentKinds(type) == LibraryContentKinds.Series;
 
     private static async Task<string> ResolveOverviewFallbackAsync(
         string? currentOverview,
@@ -5203,7 +5346,7 @@ public sealed partial class TmdbMetadataService
         public string? Overview { get; set; }
         [JsonPropertyName("air_date")]
         public string? AirDate { get; set; }
-        public int Runtime { get; set; }
+        public int? Runtime { get; set; }
         [JsonPropertyName("still_path")]
         public string? StillPath { get; set; }
     }

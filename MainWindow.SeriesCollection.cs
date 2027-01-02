@@ -204,7 +204,7 @@ public partial class MainWindow
         var revision = _collectionRevision;
         var filesInput = _libraryAllFiles;
         var metadataInput = _libraryMetadataByFile;
-        var files = groups.Where(pair => pair.Value is not null &&
+        var files = groups.Where(pair => pair.Value is not null && !IsOtherSeasonFile(pair.Key) &&
             LibraryDisplayFilterCatalog.MatchesMedia(IncompleteCollectionFilter, libraryType,
                 _libraryMetadataByFile.GetValueOrDefault(pair.Key))).Select(pair =>
         {

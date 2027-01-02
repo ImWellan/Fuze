@@ -45,6 +45,7 @@ internal sealed partial class LocalDataCompletionService(TmdbMetadataService met
         internal volatile bool CancelRequested;
     }
     private readonly object _gate = new();
+    internal Func<IDisposable>? BeginAssociationWork { get; init; }
     private readonly Dictionary<string, Job> _jobs = [];
     private bool _stopping;
     private static string DirectoryPath => Path.Combine(FuzeStoragePaths.DataRoot, "metadata", "local-data-jobs");
@@ -193,6 +194,8 @@ internal sealed partial class LocalDataCompletionService(TmdbMetadataService met
     private async Task<Result> RunAsync(Job job)
     {
         var data = job.Data;
+        // A resumed job no longer has the original association dialog or caller.
+        using var associationWork = data.ExpectedAssociations.Count > 0 ? BeginAssociationWork?.Invoke() : null;
         using var independent = data.Library ? BackgroundTaskScheduler.EnterIndependentCompletionScope() : null;
         var priority = CompletionPriority(data);
         using var source = job.Cancellation!;

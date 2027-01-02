@@ -1,7 +1,7 @@
 # Fuze — Windows
 
 <!-- fuze-release -->
-[Dernière version / Latest release : Fuze V1.0.7](https://github.com/ImWellan/Fuze/releases/tag/v1.0.7)
+[Dernière version / Latest release : Fuze V1.0.8](https://github.com/ImWellan/Fuze/releases/tag/v1.0.8)
 <!-- /fuze-release -->
 
 [Français](#français) · [English](#english)

@@ -247,7 +247,7 @@ public sealed class LibraryIndexStore
         }
     }
 
-    public void SaveRecentBaseline(MediaLibraryData library,
+    public bool SaveRecentBaseline(MediaLibraryData library,
         IReadOnlyCollection<LibraryRecentBaselineEntry> files, CancellationToken cancellation = default,
         bool refreshFingerprints = true, bool refreshKnownFingerprints = true)
     {
@@ -340,11 +340,13 @@ public sealed class LibraryIndexStore
             }
             cancellation.ThrowIfCancellationRequested();
             transaction.Commit();
+            return true;
         }
         catch (Exception exception) when (exception is SqliteException or
                                           IOException or UnauthorizedAccessException)
         {
-            // L'historique est facultatif; le prochain passage réessaiera.
+            BackgroundSchedulerTrace.Event("CATALOG_BASELINE_WRITE_FAILED", exception.Message);
+            return false;
         }
     }
 

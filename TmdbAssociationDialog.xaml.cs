@@ -76,6 +76,7 @@ public partial class TmdbAssociationDialog : Window
 
     public TmdbMediaMetadata? Result { get; private set; }
     public TmdbMediaSearchResult? SelectedResult { get; private set; }
+    internal bool DoNotAssociate { get; private set; }
     // Draft only. MainWindow applies it to this movie after confirmation,
     // using the existing association journal/worker publication path.
     public int? RequestedRuntimeMinutes { get; private set; }
@@ -88,7 +89,7 @@ public partial class TmdbAssociationDialog : Window
 
     public TmdbAssociationDialog(TmdbMetadataService metadataService, string filePath,
         string initialTitle, string? language, string? associatedDisplayName = null,
-        TmdbMediaMetadata? initialMetadata = null, string? initialMediaType = null)
+        TmdbMediaMetadata? initialMetadata = null, string? initialMediaType = null, bool otherFile = false)
     {
         _metadataService = metadataService;
         _filePath = filePath;
@@ -130,6 +131,7 @@ public partial class TmdbAssociationDialog : Window
         YearTextBox.TextChanged += SearchCriteria_OnChanged;
         DurationTextBox.TextChanged += SearchCriteria_OnChanged;
         MediaTypeComboBox.SelectionChanged += SearchCriteria_OnChanged;
+        InitializeOtherPicker(otherFile);
     }
 
     private async void Window_OnLoaded(object sender, RoutedEventArgs e)
@@ -424,7 +426,7 @@ public partial class TmdbAssociationDialog : Window
             {
                 "Exact" or "NumberedTitle" => "Titre reconnu : {0}",
                 "WithoutNumber" => "Titre reconnu sans le numéro : {0}",
-                "FinalSVariant" or "SingleLetterVariant" => "Titre proche : {0}",
+                "NearTitle" or "FinalSVariant" or "SingleLetterVariant" => "Titre proche : {0}",
                 _ => null
             };
             if (label is not null) reasons.Add(LocalizationService.Format(label, title));
@@ -485,9 +487,17 @@ public partial class TmdbAssociationDialog : Window
         var offset = scroll?.VerticalOffset;
         if (ResultsList.ItemsSource is not IEnumerable<TmdbMediaSearchResult> current || !current.SequenceEqual(rows))
         {
-            ResultsList.ItemsSource = rows;
-            ResultsList.SelectedItem = selected is null ? null : rows.FirstOrDefault(row =>
+            var retained = selected is null ? null : rows.FirstOrDefault(row =>
                 row.TmdbId == selected.TmdbId && row.MediaType == selected.MediaType);
+            // A background duration sort briefly clears the selection. Keep the
+            // exact episode when the same TMDB series is still selected.
+            _restoringOtherSelection = retained?.MediaType == "tv";
+            try
+            {
+                ResultsList.ItemsSource = rows;
+                ResultsList.SelectedItem = retained;
+            }
+            finally { _restoringOtherSelection = false; }
         }
         ResultsList.IsEnabled = true;
         AssociateButton.IsEnabled = CanAssociate;
@@ -624,8 +634,16 @@ public partial class TmdbAssociationDialog : Window
     private async void AssociateButton_OnClick(object sender, RoutedEventArgs e) =>
         await AssociateSelectedAsync();
 
-    private async void ResultsList_OnMouseDoubleClick(object sender, MouseButtonEventArgs e) =>
+    private async void ResultsList_OnMouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (ResultsList.SelectedItem is TmdbMediaSearchResult { MediaType: "tv" })
+        {
+            OtherSeason.Focus();
+            OtherSeason.IsDropDownOpen = true;
+            return;
+        }
         await AssociateSelectedAsync();
+    }
 
     private Task AssociateSelectedAsync()
     {
@@ -635,6 +653,17 @@ public partial class TmdbAssociationDialog : Window
         // Le chargement détaillé est effectué par MainWindow après la
         // fermeture de cette recherche. Cela laisse l'interface principale
         // réactive et permet d'afficher la progression dans son en-tête.
+        if (selected.MediaType == "tv" && OtherSeason.SelectedItem is OtherChoice { Id: > 0 } season)
+        {
+            if (OtherEpisode.SelectedItem is not OtherChoice { Match: { Type: "episode" } match } episode ||
+                match.SeriesId != selected.TmdbId || match.Season != season.Number ||
+                match.Episode != episode.Number || match.Id != episode.Id) return Task.CompletedTask;
+            OtherSelection = string.IsNullOrWhiteSpace(match.Subtitle) ? match with { Subtitle = episode.Label } : match;
+        }
+        else if (_otherFile)
+            OtherSelection = new OtherSeasonMatch(selected.MediaType, selected.TmdbId,
+                selected.MediaType == "tv" ? selected.TmdbId : null, null, null, selected.Title,
+                "", selected.Overview, null, "", selected.RuntimeMinutes, selected.PosterPath);
         SelectedResult = selected;
         RequestedRuntimeMinutes = selected.MediaType == "movie" && CaptureCriteria().Duration is > 0 and var minutes &&
             (_durationExplicitlyApplied || minutes != _initialDurationMinutes) ? minutes : null;
@@ -643,11 +672,18 @@ public partial class TmdbAssociationDialog : Window
     }
 
     private void ResultsList_OnSelectionChanged(object sender,
-        SelectionChangedEventArgs e) =>
+        SelectionChangedEventArgs e)
+    {
+        if (!_restoringOtherSelection && OtherPicker is not null) UpdateOtherSeries();
         AssociateButton.IsEnabled = CanAssociate;
+    }
 
     private bool CanAssociate => !_closed && _resultsCriteria is not null && _resultsCriteria == CaptureCriteria() &&
-        ResultsList.SelectedItem is TmdbMediaSearchResult selected && (!_isTmdbSearchRunning || selected.MediaType == "movie");
+        ResultsList.SelectedItem is TmdbMediaSearchResult selected && (!_isTmdbSearchRunning || selected.MediaType == "movie") &&
+        (selected.MediaType != "tv" || OtherSeason.SelectedItem is OtherChoice { Id: 0 } ||
+            (OtherSeason.SelectedItem is OtherChoice { Id: > 0 } season &&
+             OtherEpisode.SelectedItem is OtherChoice { Match: { Type: "episode" } match } &&
+             match.SeriesId == selected.TmdbId && match.Season == season.Number));
 
     /// <summary>
     /// Limite la liste à un seul élément par cran de roulette. Le comportement
@@ -830,12 +866,20 @@ public partial class TmdbAssociationDialog : Window
         SetStatus(LocalizationService.Get("Recherche annulée. Vous pouvez réessayer."));
     }
 
+    private void DoNotAssociate_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_closed) return;
+        DoNotAssociate = true;
+        CloseAssociationDialog(accepted: true);
+    }
+
     private void Cancel_OnClick(object sender, RoutedEventArgs e) =>
         CloseAssociationDialog(accepted: false);
 
     private void Window_OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && !ResultsSortComboBox.IsDropDownOpen)
+        if (e.Key == Key.Escape && !ResultsSortComboBox.IsDropDownOpen &&
+            !OtherSeason.IsDropDownOpen && !OtherEpisode.IsDropDownOpen)
         {
             CloseAssociationDialog(accepted: false);
             e.Handled = true;

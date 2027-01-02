@@ -8,6 +8,12 @@ namespace FusePlayer.Services;
 /// Null means unknown; zero is a valid season/episode. No catalogue writes.</summary>
 internal static class LocalEpisodeStructure
 {
+    internal const string OtherFolder = "Autre";
+
+    internal static bool IsOtherFile(string path) =>
+        string.Equals(Path.GetFileName(Path.GetDirectoryName(path)), OtherFolder,
+            StringComparison.OrdinalIgnoreCase);
+
     internal static bool TrySeasonName(string? name, out int season)
     {
         season = 0;

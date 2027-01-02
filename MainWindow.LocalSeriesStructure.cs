@@ -67,14 +67,17 @@ public partial class MainWindow
         var result = new List<LocalSeriesEntry>(paths.Length);
         var occupied = new Dictionary<int, HashSet<int>>();
         var customIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var usedViewIds = new HashSet<int>();
+        // Reserve the same identity for the empty folder and its future files.
+        customIds[OtherSeasonFolder] = OtherSeasonId;
+        var usedViewIds = new HashSet<int> { OtherSeasonId };
         var prepared = paths.Select(path =>
         {
             metadataByFile.TryGetValue(path, out var metadata);
             metadata ??= library is not null ? CreateLocalSeriesMetadata(path, library, readFileStamps) : new TmdbMediaMetadata { FilePath = path };
             var parsed = TryGetSeriesSeasonEpisode(path, out var season, out var episode);
             var folderNumber = TryGetSeriesSeasonNumber(path, out var folderSeason);
-            var custom = !folderNumber ? GetCustomLocalSeasonFolder(path, library, group) : null;
+            var other = IsOtherSeasonFile(path);
+            var custom = other ? OtherSeasonFolder : !folderNumber ? GetCustomLocalSeasonFolder(path, library, group) : null;
             var customId = 0;
             if (custom is not null && !customIds.TryGetValue(custom, out customId))
             {
@@ -82,9 +85,11 @@ public partial class MainWindow
                 while (!usedViewIds.Add(customId)) customId++;
                 customIds[custom] = customId;
             }
-            season = folderNumber ? folderSeason : custom is not null ? customId
+            season = custom is not null ? customId : folderNumber ? folderSeason
                 : parsed ? season : metadata.SeasonNumber is >= 0 ? metadata.SeasonNumber.Value : 1;
-            int? number = parsed ? episode : LocalEpisodeStructure.TryEpisodeName(Path.GetFileNameWithoutExtension(path), out var leading)
+            // Extras from different shows can both be E11. Give each file a
+            // separate local slot; only its TMDB label uses the original S/E.
+            int? number = other ? null : parsed ? episode : LocalEpisodeStructure.TryEpisodeName(Path.GetFileNameWithoutExtension(path), out var leading)
                 ? leading : metadata.EpisodeNumber is >= 0 ? metadata.EpisodeNumber : null;
             // These are view identities only; unknown episode names are given
             // a stable natural-order position without changing catalogue data.
@@ -120,6 +125,7 @@ public partial class MainWindow
     private static string? GetCustomLocalSeasonFolder(string path, MediaLibraryData? library, string? group)
     {
         if (library is null || group is null) return null;
+        if (IsOtherSeasonFile(path)) return OtherSeasonFolder;
         var full = Path.GetFullPath(path);
         var root = library.Folders.Where(folder => !string.IsNullOrWhiteSpace(folder))
             .Select(folder => Path.GetFullPath(folder).TrimEnd('\\', '/'))
@@ -163,6 +169,7 @@ public partial class MainWindow
 
     private static string GetSeasonPresentationTitle(TmdbSeriesSeasonMetadata? season, int number, bool preferSortTitle = true)
     {
+        if (number == OtherSeasonId) return LocalizationService.GetKey("Library.OtherSeason.Title");
         if (season is not null)
         {
             // Count-only specials created by older builds have neither source

@@ -2,6 +2,46 @@ namespace FusePlayer.Services;
 
 internal sealed partial class BackgroundTaskScheduler
 {
+    // Includes discovery and the intervals between two library workers. Do not
+    // inspect UI-owned queue dictionaries from background threads.
+    private int _catalogReservations;
+    private long _deferBulkValidationUntil;
+
+    internal void DeferBulkValidationUntil(long deadline) =>
+        Volatile.Write(ref _deferBulkValidationUntil, deadline);
+    private sealed class CatalogReservation(BackgroundTaskScheduler owner) : IDisposable
+    {
+        private BackgroundTaskScheduler? _owner = owner;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _owner, null) is { } scheduler)
+                Interlocked.Decrement(ref scheduler._catalogReservations);
+        }
+    }
+
+    internal IDisposable ReserveCatalogWork()
+    {
+        Interlocked.Increment(ref _catalogReservations);
+        return new CatalogReservation(this);
+    }
+
+    private bool CatalogWorkLocked() => Volatile.Read(ref _catalogReservations) > 0 ||
+        _operations.Values.Any(job => job.Kind == "tmdb.synchronization" &&
+            job.State is "Pending" or "Running" or "PauseRequested" or "CancelRequested");
+
+    internal bool HasCatalogWork
+    {
+        get { lock (_gate) return CatalogWorkLocked(); }
+    }
+
+    internal bool HasCatalogOrActorWork
+    {
+        get { lock (_gate) return CatalogWorkLocked() || ActorWorkLocked(); }
+    }
+
+    private bool ActorWorkLocked() => _operations.Values.Any(job =>
+        job.Kind == "tmdb.actor-synchronization" && job.State is "Running" or "Pending");
+
     private TaskCompletionSource _completionBudgetChanged = NewBudgetSignal();
     private int _completionBudgetWaiters;
     private static TaskCompletionSource NewBudgetSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -85,6 +125,16 @@ internal sealed partial class BackgroundTaskScheduler
         {
             ArmCompletionPollLocked(1000);
             return ("WaitingForPlaybackIdle", "En attente — lecture active");
+        }
+        if (CatalogWorkLocked() || ActorWorkLocked())
+        {
+            ArmCompletionPollLocked(1000);
+            return ("WaitingForCatalogSync", "La synchronisation de la médiathèque est prioritaire");
+        }
+        if (Environment.TickCount64 < Volatile.Read(ref _deferBulkValidationUntil))
+        {
+            ArmCompletionPollLocked(1000);
+            return ("WaitingForCatalogQuiet", "Délai d’une minute après les associations TMDB");
         }
         if (InteractionBusyLocked())
         {

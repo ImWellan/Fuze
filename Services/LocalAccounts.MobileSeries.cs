@@ -38,8 +38,14 @@ internal static partial class LocalAccounts
         var target = MainWindow.DescribeMobileCatalogueEntry(anchorPath, anchor, library);
         if (target.Type != "series") return null;
         var group = target.SeriesKey ?? "file:" + mediaId;
+        // Restrict links to rows from this authorized SQL query. Never resolve
+        // a device-supplied file path or reuse the owner's watch history.
+        var links = EpisodeLinkStore.Snapshot.Where(l => l.Enabled && l.After.Library == library.NavigationId &&
+            l.Sources.All(s => s.Library == library.NavigationId)).ToArray();
+        var extraPaths = links.SelectMany(l => l.Sources).Select(s => s.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var extras = new Dictionary<string, MobileEpisode>(StringComparer.OrdinalIgnoreCase);
         var (states, metadata) = ReadMobileSeriesRows(connection, transaction, libraryId, library,
-            group, device.IsOwner, device.ProgressAccount, cancellation);
+            group, device.IsOwner, device.ProgressAccount, cancellation, extraPaths, extras);
         transaction.Commit();
         var episodes = MainWindow.ProjectLocalSeriesEntries(states.Keys,
             metadata, library, target.SeriesKey, readFileStamps: false);
@@ -73,21 +79,29 @@ internal static partial class LocalAccounts
         if (selected is not null && selectedId is { } id)
         {
             const int size = 30;
-            var start = focused is not null ? Array.IndexOf(selected, focused) / size * size :
-                Math.Min(offset, selected.Length);
-            var items = selected.Skip(start).Take(size).Select(item =>
+            var rows = new List<(string Path, MobileEpisode Row)>();
+            var seenPaths = selected.Select(e => e.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var byAnchor = links.ToLookup(l => l.After.Path, StringComparer.OrdinalIgnoreCase);
+            foreach (var item in selected)
             {
                 var state = states[item.Path];
                 var displayMetadata = item.DisplayMetadata;
                 var name = EpisodeTitleResolver.ResolveName(displayMetadata,
                     item.Adapted && item.PresentationMetadata is null ? item.Metadata.EpisodeNumber ?? item.EpisodeNumber : item.EpisodeNumber);
-                return new MobileEpisode(state.Id, item.EpisodeNumber,
+                rows.Add((item.Path, new MobileEpisode(state.Id, item.EpisodeNumber,
                     Limit(name ?? Path.GetFileNameWithoutExtension(item.Path), 160), displayMetadata.RuntimeMinutes,
                     state.Watched ? 0 : Math.Clamp(state.Position, 0, Math.Max(0, state.Duration)),
                     Math.Max(0, state.Duration), !string.IsNullOrWhiteSpace(displayMetadata.EpisodeStillLocalPath),
-                    state.Watched ? new(true) : null);
-            }).ToArray();
-            page = new(id, items, start + size < selected.Length ? start + size : null, start);
+                    state.Watched ? new(true) : null)));
+                foreach (var link in byAnchor[item.Path])
+                foreach (var source in link.Sources)
+                    if (seenPaths.Add(source.Path) && extras.TryGetValue(source.Path, out var extra))
+                        rows.Add((source.Path, extra with { Title = Limit($"🔗 {source.Series} · {source.Number} — {extra.Title}", 160) }));
+            }
+            var start = focused is not null ? rows.FindIndex(r => r.Path == focused.Path) / size * size :
+                Math.Min(offset, rows.Count);
+            var items = rows.Skip(start).Take(size).Select(r => r.Row).ToArray();
+            page = new(id, items, start + size < rows.Count ? start + size : null, start);
         }
         var label = next is null ? null : $"S{next.SeasonNumber:00} E{next.EpisodeNumber:00}";
         return new(seasons, Count(episodes), label, page);
@@ -99,7 +113,8 @@ internal static partial class LocalAccounts
 
     private static (Dictionary<string, MobileEpisodeState> States, Dictionary<string, TmdbMediaMetadata> Metadata)
         ReadMobileSeriesRows(Microsoft.Data.Sqlite.SqliteConnection connection, Microsoft.Data.Sqlite.SqliteTransaction transaction,
-            string libraryId, MediaLibraryData library, string group, bool owner, string account, CancellationToken cancellation)
+            string libraryId, MediaLibraryData library, string group, bool owner, string account, CancellationToken cancellation,
+            HashSet<string>? extraPaths = null, Dictionary<string, MobileEpisode>? extras = null)
     {
         var states = new Dictionary<string, MobileEpisodeState>(StringComparer.OrdinalIgnoreCase);
         var metadata = new Dictionary<string, TmdbMediaMetadata>(StringComparer.OrdinalIgnoreCase);
@@ -120,8 +135,18 @@ internal static partial class LocalAccounts
             while (reader.Read())
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (!TryReadCatalogueEntry(reader, library, out var key, out var entry) || !entry.CountsAsEpisode ||
-                    !string.Equals(key, group, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!TryReadCatalogueEntry(reader, library, out var key, out var entry) || !entry.CountsAsEpisode) continue;
+                if (extras is not null && extraPaths?.Contains(entry.Path) == true)
+                {
+                    var number = entry.Metadata?.EpisodeNumber ?? 0;
+                    var watched = reader.GetBoolean(5);
+                    var duration = Math.Max(0, reader.GetInt64(7));
+                    extras[entry.Path] = new(entry.Id, number, EpisodeTitleResolver.ResolveName(entry.Metadata, number)
+                        ?? Path.GetFileNameWithoutExtension(entry.Path), entry.Metadata?.RuntimeMinutes,
+                        watched ? 0 : Math.Clamp(reader.GetInt64(6), 0, duration), duration,
+                        !string.IsNullOrWhiteSpace(entry.Metadata?.EpisodeStillLocalPath), watched ? new(true) : null);
+                }
+                if (!string.Equals(key, group, StringComparison.OrdinalIgnoreCase)) continue;
                 states[entry.Path] = new(entry.Id, reader.GetBoolean(5), reader.GetInt64(6), reader.GetInt64(7), reader.GetInt64(8));
                 if (entry.Metadata is not null) metadata[entry.Path] = entry.Metadata;
             }

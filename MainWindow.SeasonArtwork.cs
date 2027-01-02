@@ -96,7 +96,9 @@ public partial class MainWindow
 
     private FrameworkElement CreateSeasonPosterSurface(TmdbSeriesSeasonMetadata season, double width, double height)
     {
-        var surface = (Grid)CreateSeriesImage(ResolveLibrarySeasonPosterPath(season), width, height, $"S{season.SeasonNumber}");
+        var fallback = season.SeasonNumber == OtherSeasonId
+            ? GetSeasonPresentationTitle(season, season.SeasonNumber) : $"S{season.SeasonNumber}";
+        var surface = (Grid)CreateSeriesImage(ResolveLibrarySeasonPosterPath(season), width, height, fallback);
         RegisterSeasonArtworkSurface(surface, season, _selectedMediaLibrary?.Language, width, height);
         return surface;
     }

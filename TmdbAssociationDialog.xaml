@@ -179,7 +179,8 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="44" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="66" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" MinHeight="66" />
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0" Style="{StaticResource SecondaryDialogHeader}"
@@ -408,16 +409,39 @@
                 </ListBox>
             </Grid>
 
-            <StackPanel Grid.Row="2" Margin="22,10,22,18" Orientation="Horizontal"
-                        HorizontalAlignment="Right">
-                <Button Content="Annuler" Style="{StaticResource AssociationButton}"
+            <Grid x:Name="OtherPicker" Grid.Row="2" Margin="22,4,22,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="OtherSeason" Margin="0,0,8,0" MinWidth="0"
+                          Style="{StaticResource SecondaryDialogComboBox}" DisplayMemberPath="Label" />
+                <ComboBox x:Name="OtherEpisode" Grid.Column="1" MinWidth="0" IsEnabled="False"
+                          IsSynchronizedWithCurrentItem="False"
+                          Style="{StaticResource SecondaryDialogComboBox}" DisplayMemberPath="Label" />
+            </Grid>
+
+            <Grid Grid.Row="3" Margin="22,10,22,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="OtherHint" Margin="0,0,14,0" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Visibility="{Binding Visibility, ElementName=OtherPicker}"
+                           Foreground="{DynamicResource TextPrimaryShade004}" />
+                <Button Grid.Column="1" VerticalAlignment="Center" Content="Ne pas associer" Style="{StaticResource AssociationButton}"
+                        ToolTip="Retire le lien TMDB et bloque les associations automatiques jusqu’à une nouvelle association manuelle."
+                        Margin="0,0,8,0" Click="DoNotAssociate_OnClick" />
+                <Button Grid.Column="2" VerticalAlignment="Center" Content="Annuler" Style="{StaticResource AssociationButton}"
                         Margin="0,0,8,0" Click="Cancel_OnClick" />
-                <Button x:Name="AssociateButton" Content="Associer la sélection"
+                <Button Grid.Column="3" VerticalAlignment="Center" x:Name="AssociateButton" Content="Associer la sélection"
                         Style="{StaticResource AssociationButton}"
                         Background="{DynamicResource AccentPrimaryShade001}" BorderBrush="{DynamicResource AccentPrimaryShade001}"
                         Foreground="{DynamicResource TextOnAccentShade002}" FontWeight="SemiBold"
                         IsEnabled="False" Click="AssociateButton_OnClick" />
-            </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>

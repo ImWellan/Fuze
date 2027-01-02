@@ -22,7 +22,7 @@ public partial class MainWindow
 
     private static int? AdaptedPlaybackSeason(string path, TmdbMediaMetadata? metadata, MediaLibraryData? library)
     {
-        if (SeriesOrganizationKey(path, metadata, library) is not { } key || SeriesOrganizationStore.Get(key) is not { } options)
+        if (IsOtherSeasonFile(path) || SeriesOrganizationKey(path, metadata, library) is not { } key || SeriesOrganizationStore.Get(key) is not { } options)
             return null;
         var source = new SeriesOrganizationSource(path, GetSeriesTmdbId(metadata),
             metadata?.SeasonNumber, metadata?.EpisodeNumber, SeriesPlaybackPolicy.Season(path, metadata?.SeasonNumber) == 0);
@@ -155,13 +155,16 @@ public partial class MainWindow
         ShowModalDialog(() => SecondaryWindowService.ShowDialog(report, this));
     }
 
+    private static IEnumerable<SeriesOrganizationSource> OrganizationSources(IEnumerable<LocalSeriesEntry> entries) =>
+        entries.Where(item => item.SeasonNumber != OtherSeasonId).Select(OrganizationSource);
+
     private static LocalSeriesEntry[] ApplySeriesOrganizationProjection(LocalSeriesEntry[] entries,
         MediaLibraryData? library, string? group)
     {
         if (library is null || entries.Length == 0 ||
             SeriesOrganizationKey(entries[0].Path, entries[0].Metadata, library) is not { } key ||
             SeriesOrganizationStore.Get(key) is not { } options) return entries;
-        var plan = SeriesOrganization.Build(entries.Select(OrganizationSource), options);
+        var plan = SeriesOrganization.Build(OrganizationSources(entries), options);
         if (plan.Error is not null) return entries;
         var assigned = plan.Entries.ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
         return entries.Select(item => assigned.TryGetValue(item.Path, out var local) ? item with
@@ -180,8 +183,7 @@ public partial class MainWindow
         _seriesOrganizationBusy = true;
         try
         {
-            var sources = GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path, library)
-                .Select(OrganizationSource).ToArray();
+            var sources = OrganizationSources(GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path, library)).ToArray();
             var expected = SeriesOrganizationStore.Get(key);
             SeriesOrganizationOptions? options = null;
             if (!cancel)
@@ -222,7 +224,7 @@ public partial class MainWindow
                 }
                 options = await TrackApprovedOrganizationAsync(plan, sources, library);
             }
-            var latest = GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path, library).Select(OrganizationSource).ToArray();
+            var latest = OrganizationSources(GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path, library)).ToArray();
             if (!ReferenceEquals(expected, SeriesOrganizationStore.Get(key)) || !sources.SequenceEqual(latest))
             { ShowToast("La série a changé. Relancez l’adaptation pour vérifier son organisation."); return; }
             var saved = await _backgroundTaskScheduler.Schedule("series.organization.save",
@@ -256,7 +258,7 @@ public partial class MainWindow
     private async Task RecheckSeriesOrganizationAsync(string path, MediaLibraryData library, TmdbMediaMetadata? metadata)
     {
         _localSeriesProjections.Clear();
-        var previous = GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path, library).Select(OrganizationSource).ToArray();
+        var previous = OrganizationSources(GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path, library)).ToArray();
         var paths = previous.Select(item => item.Path).ToArray();
         var fresh = await _backgroundTaskScheduler.Schedule("series.organization.recheck",
             BackgroundWorkPriority.Interaction, BackgroundResource.Sql, _ =>

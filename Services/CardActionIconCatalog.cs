@@ -52,10 +52,10 @@ public static class CardActionIconCatalog
         ContextActionIds.AdaptSeriesOrganization => CardActionIcon.Reorder,
         ContextActionIds.IncompleteCollectionToggle => active ? CardActionIcon.Show : CardActionIcon.Hide,
         ContextActionIds.MediaInformation => CardActionIcon.Information,
-        ContextActionIds.OpenEpisodes or ContextActionIds.ManageMovieVersions => CardActionIcon.Episodes,
+        ContextActionIds.OpenEpisodes or ContextActionIds.ManageMovieVersions or ContextActionIds.EpisodeOrder => CardActionIcon.Episodes,
         ContextActionIds.EditPlaylist => CardActionIcon.EditPlaylist,
         ContextActionIds.ReorderLibraries => CardActionIcon.Reorder,
-        ContextActionIds.AddFile => CardActionIcon.AddFile,
+        ContextActionIds.AddFile or ContextActionIds.CreateOtherSeason => CardActionIcon.AddFile,
         ContextActionIds.Desynchronize => CardActionIcon.Desynchronize,
         ContextActionIds.EditLibrary => CardActionIcon.EditLibrary,
         _ => CardActionIcon.None

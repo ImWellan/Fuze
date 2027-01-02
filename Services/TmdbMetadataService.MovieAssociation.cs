@@ -169,6 +169,18 @@ public sealed partial class TmdbMetadataService
             }
             actualMinutes = await durationWork.ConfigureAwait(false);
             var ranked = Rank();
+            // An uninspected namesake beyond the six initial results isn't a
+            // movie with a missing runtime. Check only plausible rivals before
+            // letting a measured runtime decide, using the same two-slot limit.
+            if (!interactive && complete && actualMinutes is > 0 && ranked[0].Evidence.Exact)
+            {
+                var remaining = ranked.Where(item => item.Candidate.TmdbRuntime is null &&
+                        item.Evidence.PlausibleTitle && (!ranked[0].Evidence.YearMatches || item.Evidence.YearMatches))
+                    .Select(item => item.Candidate).ToArray();
+                foreach (var batch in remaining.Chunk(2))
+                    await Task.WhenAll(batch.Select(LoadDetailsAsync)).ConfigureAwait(false);
+                if (remaining.Length > 0) ranked = Rank();
+            }
             BackgroundSchedulerTrace.Event("MOVIE_ASSOCIATION_RANK",
                 $"file={Path.GetFileName(path)} year={input.Year} actual_minutes={actualMinutes:F2} duration_hint={durationHint} " +
                 $"complete={complete} candidates={string.Join(" | ", ranked.Select(item =>
@@ -361,9 +373,27 @@ public sealed partial class TmdbMetadataService
         var evidence = first.Evidence;
         // Popularity is useful for ordering suggestions, not deciding an
         // association. Chronological collection position is not a sequel ID.
-        var clearLead = matches.Ranked.Length == 1 || evidence.Score - matches.Ranked[1].Evidence.Score >= 14;
-        var supported = evidence.Exact &&
-            (evidence.YearMatches || evidence.DurationClose || (input.Number is null && matches.Ranked.Length == 1)) ||
+        var lead = matches.Ranked.Length == 1 ? (int?)null : evidence.Score - matches.Ranked[1].Evidence.Score;
+        var rivals = matches.Ranked.Skip(1).Select(item => item.Evidence)
+            .Where(rival => rival.PlausibleTitle && (!evidence.YearMatches || rival.YearMatches))
+            .ToArray();
+        var delta = evidence.MeasuredDelta;
+        var closeExact = evidence.Exact && delta is <= 3;
+        // A missing runtime isn't counterevidence against a close, measured
+        // exact match. A failed request still prevents automatic selection.
+        var unknownRivalRuntime = delta.HasValue && rivals.Any(rival => rival.CandidateRuntime is not > 0);
+        // TMDB durations are in whole minutes. Do not let score cutoffs
+        // (e.g. 0.99 vs 1.01 minutes) break a genuine tie.
+        var runtimeTie = evidence.Exact && delta is double distance &&
+            rivals.Any(rival => rival.MeasuredDelta is double other && other <= distance + 1);
+        var clearLead = (lead is null or >= 14) && !runtimeTie && (!unknownRivalRuntime || closeExact);
+        // Partial search hits (e.g. a sequel) don't disqualify a unique
+        // exact title. Never extend this tolerance to a fuzzy title.
+        var uniqueExact = evidence.Exact && delta is <= 7 && !rivals.Any(rival => rival.Exact);
+        var supported = evidence.NearTitleWithVerifiedRuntime ||
+            evidence.Exact &&
+            (evidence.YearMatches || closeExact || uniqueExact ||
+                (delta is null && input.Number is null && matches.Ranked.Length == 1)) ||
             evidence.TitleMatch == "WithoutNumber" && evidence.YearMatches &&
                 (input.Number == 1 && (evidence.DurationClose || evidence.ReleasePosition == 1) ||
                  evidence.ReleasePosition == input.Number && evidence.DurationClose);
@@ -372,7 +402,9 @@ public sealed partial class TmdbMetadataService
         {
             onConfirmationRequired?.Invoke();
             BackgroundSchedulerTrace.Event("MOVIE_ASSOCIATION_CONFIRMATION_REQUIRED",
-                $"file={Path.GetFileName(path)} first={first.Candidate.Result.Id} complete={matches.Complete} clear_lead={clearLead} supported={supported} evidence={evidence}");
+                $"file={Path.GetFileName(path)} first={first.Candidate.Result.Id} complete={matches.Complete} clear_lead={clearLead} supported={supported} " +
+                $"lead={lead} unknown_rival_runtime={unknownRivalRuntime} runtime_tie={runtimeTie} " +
+                $"unique_exact={uniqueExact} delta_minutes={delta:F2} evidence={evidence}");
         }
         return safe ? first.Candidate.Result : null;
     }

@@ -67,7 +67,18 @@ public partial class MainWindow
                 IsLocalCustomSeason = true,
                 EpisodeCount = group.DistinctBy(item => item.EpisodeNumber).Count()
             });
-        _libraryDetailSeasons = official.Concat(localOnly).OrderBy(season => season.SeasonNumber).ToArray();
+        var cards = official.Concat(localOnly).OrderBy(season => season.SeasonNumber).ToList();
+        // Empty folders are not part of the media index. The folder itself is
+        // the source of truth; never invent an episode or a TMDB record.
+        if (!cards.Any(card => card.SeasonNumber == OtherSeasonId) &&
+            _libraryDetailMediaPath is { } anchor &&
+            GetOtherSeasonDirectory(anchor, _selectedMediaLibrary) is { } other && Directory.Exists(other))
+            cards.Add(new TmdbSeriesSeasonMetadata
+            {
+                SeriesTmdbId = seriesId, SeasonNumber = OtherSeasonId,
+                Name = OtherSeasonFolder, IsLocalCustomSeason = true
+            });
+        _libraryDetailSeasons = cards;
         _libraryDetailTotalSeasons = _libraryDetailSeasons;
         _librarySeriesSeasonTotalsLoaded = _libraryDetailSeasons.Count > 0;
     }
@@ -75,7 +86,7 @@ public partial class MainWindow
     private bool IsLocalOnlySeasonCard(int seriesId, int season) => _libraryDetailSeasons.Any(item =>
         item.SeriesTmdbId == seriesId && item.SeasonNumber == season && item.IsLocalCustomSeason);
 
-    private bool HasNoOfficialSeason(int seriesId, int season) => IsLocalOnlySeasonCard(seriesId, season) &&
+    private bool HasNoOfficialSeason(int seriesId, int season) => season == OtherSeasonId || IsLocalOnlySeasonCard(seriesId, season) &&
         (_canonicalOfficialSeasonSeriesId == seriesId ||
          GetLocalSeriesEntries(seriesId).Any(item => item.SeasonNumber == season && item.CustomSeason));
 
@@ -126,6 +137,7 @@ public partial class MainWindow
 
     private static string? FormatOfficialSeasonBadge(OfficialSeasonCard card)
     {
+        if (!card.IsOwned && card.Season.SeasonNumber == OtherSeasonId) return null;
         if (!card.IsOwned) return LocalizationService.GetKey("Library.SeasonNotOwned");
         // Watch progress is local. Incomplete seasons must not imply that a
         // missing TMDB row is a playable unwatched episode.
@@ -200,12 +212,29 @@ public partial class MainWindow
                 {
                     SeriesTmdbId = seriesId, SeasonNumber = season, EpisodeNumber = item.EpisodeNumber,
                     IsLocalOnly = true, LocalFilePath = item.Path,
-                    Name = EpisodeTitleResolver.ResolveName(metadata, item.EpisodeNumber) ?? string.Empty,
-                    Overview = metadata.Overview ?? string.Empty, AirDate = metadata.EpisodeAirDate ?? string.Empty,
-                    RuntimeMinutes = metadata.RuntimeMinutes, StillLocalPath = metadata.EpisodeStillLocalPath
+                    Name = season == OtherSeasonId ? Path.GetFileNameWithoutExtension(item.Path) :
+                        EpisodeTitleResolver.ResolveName(metadata, item.EpisodeNumber) ?? string.Empty,
+                    Overview = metadata.Overview ?? string.Empty,
+                    AirDate = metadata.EpisodeAirDate ?? string.Empty,
+                    RuntimeMinutes = metadata.RuntimeMinutes,
+                    StillLocalPath = metadata.EpisodeStillLocalPath
                 };
             });
-        return officialCards.Concat(localCards).OrderBy(item => item.EpisodeNumber).ToArray();
+        var cards = officialCards.Concat(localCards).OrderBy(item => item.EpisodeNumber).ToArray();
+        // Only decorate newly projected cards. Never mutate the official cache,
+        // the episode's local position or the parent series identity.
+        foreach (var card in cards)
+        {
+            if (card.LocalFilePath is not { } path || !_otherMatches.TryGetValue(path, out var linked) ||
+                (season != OtherSeasonId && linked.Type != "episode")) continue;
+            card.OtherMatch = linked;
+            card.Name = linked.Type == "episode" ? linked.Subtitle : linked.Title;
+            card.Overview = linked.Overview;
+            card.AirDate = linked.AirDate;
+            card.RuntimeMinutes = linked.RuntimeMinutes ?? card.RuntimeMinutes;
+            card.StillLocalPath = linked.Artwork;
+        }
+        return cards;
     }
 
     private IReadOnlyList<TmdbSeriesEpisodeMetadata> BuildCachedOfficialEpisodeCards(int seriesId, int season)

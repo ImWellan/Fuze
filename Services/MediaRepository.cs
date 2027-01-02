@@ -70,7 +70,7 @@ public sealed partial class MediaRepository
         out LibraryRecentBaselineEntry[] files) =>
         _libraries.TryLoadRecentBaseline(library, out files);
 
-    public void SaveRecentBaseline(MediaLibraryData library,
+    public bool SaveRecentBaseline(MediaLibraryData library,
         IReadOnlyCollection<LibraryRecentBaselineEntry> files, CancellationToken cancellation = default,
         bool refreshFingerprints = true, bool refreshKnownFingerprints = true) =>
         _libraries.SaveRecentBaseline(library, files, cancellation, refreshFingerprints, refreshKnownFingerprints);
@@ -466,10 +466,10 @@ public sealed partial class MediaRepository
     }
 
     public bool Merge(IEnumerable<TmdbMediaMetadata> metadata,
-        bool replaceLegacyAutoTitles = false, string? expectedMediaId = null)
+        bool replaceLegacyAutoTitles = false, string? expectedMediaId = null, bool explicitMatch = false)
     {
         var entries = metadata.ToArray();
-        if (!_store.Merge(entries, replaceLegacyAutoTitles, expectedMediaId))
+        if (!_store.Merge(entries, replaceLegacyAutoTitles, expectedMediaId, explicitMatch))
             return false;
         Invalidate(entries.Select(entry => entry.FilePath), "metadata");
         return true;
@@ -521,11 +521,11 @@ public sealed partial class MediaRepository
         Invalidate(paths, "episode_details");
     }
 
-    public int Remove(IEnumerable<string> files)
+    public int Remove(IEnumerable<string> files, bool excludeFromMatching = false)
     {
         var paths = files.ToArray();
-        var removed = _store.Remove(paths);
-        if (removed > 0)
+        var removed = _store.Remove(paths, excludeFromMatching);
+        if (removed > 0 || excludeFromMatching)
             Invalidate(paths, "metadata_removed");
         return removed;
     }

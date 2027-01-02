@@ -7,7 +7,7 @@ internal enum LibraryContentKinds { None = 0, Movies = 1, Series = 2, Other = 4,
 internal enum LibraryMediaKind { Unknown, Movie, Series }
 internal readonly record struct LibraryMediaTypeResolution(LibraryMediaKind Kind, string Origin, bool Mismatch);
 
-/// <summary>Read-only presentation policy. Never infers a type from paths, S/E numbers or residual TV IDs.</summary>
+/// <summary>Shared library capabilities. Presentation uses established metadata only.</summary>
 internal static class LibraryMediaTypePolicy
 {
     internal static string Normalize(string? type) => type?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -16,11 +16,12 @@ internal static class LibraryMediaTypePolicy
     {
         "movie" or "film" or "films" or "animated-movie" or "documentary" => LibraryContentKinds.Movies,
         "tv" or "television" or "series" or "anime" or "other-series" => LibraryContentKinds.Series,
-        // Generic video accepts established per-media types; this does not add
-        // a new library type or initiate mixed-library TMDB synchronization.
         "other-video" or "mixed" or "mixed-video" => LibraryContentKinds.Mixed,
         _ => LibraryContentKinds.Other
     };
+
+    internal static bool SupportsTmdb(string? type) =>
+        (ContentKinds(type) & LibraryContentKinds.Mixed) != 0;
 
     internal static string EditorKey(string? type) => Normalize(type) switch
     {

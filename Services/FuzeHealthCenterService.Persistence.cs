@@ -490,7 +490,60 @@ internal sealed partial class FuzeHealthCenterService
     private System.Threading.Timer? _refreshTimer;
     private int _refreshDirty;
     private long _assetRevision;
-    private DateTime _lastAutomaticRefreshUtc;
+    private long _lastAutomaticRefreshTick;
+    private static readonly TimeSpan AssociationQuietPeriod = TimeSpan.FromMinutes(1);
+    private readonly object _associationGate = new();
+    private int _associationCount;
+    private long _associationQuietUntil;
+
+    internal bool CatalogSettling => AssociationWaitReason() is not null;
+
+    // The scheduler reads this under its own lock. Never query the dispatcher
+    // or acquire a service lock from an admission callback.
+    private string? AssociationWaitReason()
+    {
+        var until = Volatile.Read(ref _associationQuietUntil);
+        if (until == long.MaxValue) return "Associations TMDB en cours ou en attente";
+        return Environment.TickCount64 < until ? "Délai d’une minute après les associations TMDB" : null;
+    }
+
+    private sealed class AssociationLease(FuzeHealthCenterService service, IDisposable? reservation) : IDisposable
+    {
+        private FuzeHealthCenterService? _owner = service;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _owner, null) is not { } owner) return;
+            reservation?.Dispose();
+            owner.EndAssociation();
+        }
+    }
+
+    internal IDisposable DeferAnalysisForAssociation(bool refresh = true, bool reserveCatalog = true)
+    {
+        var reservation = reserveCatalog ? scheduler.ReserveCatalogWork() : null;
+        bool first;
+        lock (_associationGate)
+        {
+            first = ++_associationCount == 1;
+            Volatile.Write(ref _associationQuietUntil, long.MaxValue);
+            if (refresh) Volatile.Write(ref _refreshDirty, 1);
+        }
+        if (first) YieldAutomaticScanToAssociation();
+        return new AssociationLease(this, reservation);
+    }
+
+    private void EndAssociation()
+    {
+        lock (_associationGate)
+        {
+            if (--_associationCount != 0) return;
+            Volatile.Write(ref _associationQuietUntil,
+                Environment.TickCount64 + (long)AssociationQuietPeriod.TotalMilliseconds);
+            scheduler.DeferBulkValidationUntil(_associationQuietUntil);
+            // Reset the existing pulse instead of starting a timer per file.
+            _refreshTimer?.Change(AssociationQuietPeriod, TimeSpan.FromMinutes(1));
+        }
+    }
     private long _invalidationSequence;
     private readonly ConcurrentDictionary<int, long> _pendingPeople = new();
     private readonly ConcurrentDictionary<string, long> _pendingMedia = new(StringComparer.OrdinalIgnoreCase);
@@ -499,14 +552,19 @@ internal sealed partial class FuzeHealthCenterService
 
     internal void ConfigureAutomaticRefresh(Action enqueue)
     {
-        if (_refreshTimer is not null) return;
-        _enqueueRefresh = enqueue;
-        repository.Changed += RepositoryHealthChanged;
-        repository.PersonChanged += PersonHealthChanged;
-        LocalAvailabilityService.Shared.CacheFileChanged += AssetsHealthChanged;
-        LocalAvailabilityService.Shared.ValidationProgress += CompletenessChanged;
-        CacheProfileService.Changed += CachePolicyHealthChanged;
-        _refreshTimer = new(_ => PulseAutomaticRefresh(), null, TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(1));
+        lock (_associationGate)
+        {
+            if (_refreshTimer is not null || Volatile.Read(ref _analysisStopping) != 0) return;
+            _enqueueRefresh = enqueue;
+            repository.Changed += RepositoryHealthChanged;
+            repository.PersonChanged += PersonHealthChanged;
+            LocalAvailabilityService.Shared.CacheFileChanged += AssetsHealthChanged;
+            LocalAvailabilityService.Shared.ValidationProgress += CompletenessChanged;
+            CacheProfileService.Changed += CachePolicyHealthChanged;
+            var delay = _associationCount == 0 ? _associationQuietUntil - Environment.TickCount64 : 0;
+            _refreshTimer = new(_ => PulseAutomaticRefresh(), null,
+                delay > 0 ? TimeSpan.FromMilliseconds(delay) : TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(1));
+        }
     }
     private void RepositoryHealthChanged(object? sender, MediaRepositoryChange change)
     {
@@ -534,16 +592,21 @@ internal sealed partial class FuzeHealthCenterService
     private void PulseAutomaticRefresh()
     {
         if (Volatile.Read(ref _analysisStopping) != 0 || Volatile.Read(ref _analysisExecuting) != 0 ||
-            GetAnalyses().Any(t => t.IsOperational)) return;
-        if (Volatile.Read(ref _refreshDirty) == 0 && DateTime.UtcNow - _lastAutomaticRefreshUtc < TimeSpan.FromMinutes(15)) return;
-        _lastAutomaticRefreshUtc = DateTime.UtcNow;
-        Volatile.Write(ref _refreshDirty, 0);
+            AssociationWaitReason() is not null || GetAnalyses().Any(t => t.IsOperational)) return;
+        var last = Volatile.Read(ref _lastAutomaticRefreshTick);
+        if (Volatile.Read(ref _refreshDirty) == 0 && last != 0 &&
+            Environment.TickCount64 - last < TimeSpan.FromMinutes(15).TotalMilliseconds) return;
+        // A dispatcher callback can still be overtaken by a new association.
+        // Consume pending changes only when the scan actually starts.
         try { _enqueueRefresh?.Invoke(); }
         catch (Exception error) { UiPerformanceTrace.Event("HEALTH_INCREMENTAL_REFRESH_FAILED", error.ToString()); }
     }
     private void StopAutomaticRefresh()
     {
-        _refreshTimer?.Dispose(); _refreshTimer = null;
+        lock (_associationGate)
+        {
+            _refreshTimer?.Dispose(); _refreshTimer = null;
+        }
         repository.Changed -= RepositoryHealthChanged;
         repository.PersonChanged -= PersonHealthChanged;
         LocalAvailabilityService.Shared.CacheFileChanged -= AssetsHealthChanged;

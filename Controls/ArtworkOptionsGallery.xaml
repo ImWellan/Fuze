@@ -24,17 +24,14 @@
             </ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="ArtworkChoiceButton" TargetType="Button" BasedOn="{StaticResource FuseIconButton}">
+            <!-- The list item owns the single outline, including keyboard focus. -->
+            <Setter Property="controls:ButtonAppearance.Variant" Value="Card" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-                <controls:ButtonChrome Owner="{Binding RelativeSource={RelativeSource TemplatedParent}}">
-                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      TextElement.Foreground="{Binding Path=(controls:ButtonAppearance.Foreground), RelativeSource={RelativeSource TemplatedParent}}" />
-                </controls:ButtonChrome>
-            </ControlTemplate></Setter.Value></Setter>
         </Style>
     </UserControl.Resources>
     <ListBox x:Name="Choices" Style="{StaticResource GalleryList}"
@@ -46,14 +43,35 @@
         </ItemsPanelTemplate></ListBox.ItemsPanel>
         <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem" BasedOn="{StaticResource FuseTaskListItem}">
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Margin" Value="0" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,7,0" />
                 <Setter Property="Padding" Value="0" />
+                <Setter Property="BorderThickness" Value="{DynamicResource ThemeKeyboardFocusBorderThickness}" />
+                <!-- Overlay the frame, never resize the preview or include the gap. -->
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Grid SnapsToDevicePixels="True">
+                                <ContentPresenter ContentSource="Content" />
+                                <Border IsHitTestVisible="False"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="{DynamicResource ControlCornerRadius}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource ButtonSecondaryHoverBorder}" />
+                    </Trigger>
+                </Style.Triggers>
             </Style>
         </ListBox.ItemContainerStyle>
         <ListBox.ItemTemplate><DataTemplate>
             <Button Style="{StaticResource ArtworkChoiceButton}" Width="{Binding CardWidth}" Height="{Binding CardHeight}"
-                    Margin="0,0,7,0" IsEnabled="{Binding CanActivate}" ToolTip="{Binding Label}"
+                    IsEnabled="{Binding CanActivate}" ToolTip="{Binding Label}"
                     AutomationProperties.Name="{Binding Label}" Click="Choice_OnClick">
                 <Grid Width="{Binding PreviewWidth}" Height="{Binding PreviewHeight}">
                     <Border Background="{DynamicResource SurfacePrimaryShade013}" CornerRadius="{DynamicResource ControlCornerRadius}" />

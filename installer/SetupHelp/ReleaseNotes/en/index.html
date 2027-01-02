@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Fuze V1.0.7 release notes</title>
+  <title>Fuze V1.0.8 release notes</title>
   <style>
     body { max-width: 65ch; margin: 3rem auto; padding: 0 1.25rem; font: 1rem/1.6 system-ui, sans-serif; }
     li + li { margin-top: .7rem; }
@@ -13,19 +13,28 @@
 <body>
   <nav aria-label="Language"><a href="../fr/index.html" lang="fr" hreflang="fr">Français</a></nav>
   <main>
-    <h1>Fuze V1.0.7 release notes</h1>
+    <h1>Fuze V1.0.8 release notes</h1>
     <h2>What’s new</h2>
     <ul>
-      <li><strong>Recently added on paired devices.</strong> Guests and owners now see new items from their shared libraries by default. You can hide this section for individual devices in the connection settings.</li>
-      <li><strong>Undo history.</strong> Fuze keeps undo records for 7 days by default. Choose 1 to 999 days, or 0 to keep none. Shortening the period removes expired records and their associated backups without affecting manual or scheduled backups.</li>
+      <li><strong>Custom playback order.</strong> Insert a special or a group of episodes from another series between two episodes without moving or duplicating any files.</li>
+      <li><strong>Linked episodes.</strong> A chain icon below the play button marks linked episodes. Both locations share the same watch progress. In the original series, choose whether to play them normally, skip watched episodes, always skip them or ask before playing.</li>
+      <li><strong>“Other” season.</strong> Use the series menu to create a space for extras. Fuze reuses the “Autre” folder if it already exists. Right-click a file to choose its TMDB match.</li>
     </ul>
-    <h2>Improvements and fixes</h2>
+    <h2>TMDB matching</h2>
     <ul>
-      <li><strong>Select without starting playback.</strong> In selection mode, click anywhere on a poster to select or deselect it. Play, the menu and corner shortcuts stay hidden until you leave selection mode. Clicking a playlist no longer opens it while selecting.</li>
-      <li><strong>Playlist deletion.</strong> Once you confirm, playlists disappear from the list while Fuze saves the change to the journal in the background. No need to click again.</li>
-      <li><strong>Series details.</strong> The synopsis makes better use of the space beside the poster. The “+” button lines up with the Seasons heading, and the seasons move down when you expand the text.</li>
-      <li><strong>Other media.</strong> Adjusted the spacing around posters to keep the bottom of each card visible.</li>
+      <li><strong>Movies with the same title.</strong> Fuze gives more weight to the measured runtime. When the title matches exactly and the runtime is within three minutes, another result with no runtime no longer blocks the match on its own. A unique exact title can qualify with a difference of up to seven minutes.</li>
+      <li><strong>Matches awaiting confirmation.</strong> Fuze lets you choose when two results are too close to call. To revisit pending files without syncing your entire library, open the sync issues list and select “Sync affected items”.</li>
+      <li><strong>Series or episode.</strong> “Entire series” remains the default. Select a season to match a specific episode without replacing the details or artwork for the rest of the series.</li>
+      <li><strong>Do not match.</strong> This option clears the TMDB link and prevents Fuze from restoring it automatically. You can link the item again by choosing a match manually.</li>
     </ul>
+    <h2>Sync improvements and fixes</h2>
+    <ul>
+      <li><strong>Playback comes first.</strong> Pending media across all libraries take priority over cast profiles. Automatic health checks wait one minute after the last matching operation.</li>
+      <li><strong>“Other video” libraries.</strong> Fuze recognizes movies and series in the same library. Sync appears in the task list as soon as it starts.</li>
+      <li><strong>Interrupted syncs.</strong> An error in one library no longer stops the others from syncing. Fuze handles long file lists and moved files more reliably and no longer reports a false sync error while a session finishes saving in the background.</li>
+      <li><strong>TMDB gallery.</strong> The poster selection outline now lines up with the image.</li>
+    </ul>
+    <footer>© 2026 ImWeLLaN — original contributions to Fuze. <a href="https://github.com/ImWellan/Fuze/tree/v1.0.8">Source code</a> · <a href="https://github.com/ImWellan/Fuze/blob/v1.0.8/THIRD-PARTY-NOTICES.txt">Third-party notices</a></footer>
   </main>
 </body>
 </html>

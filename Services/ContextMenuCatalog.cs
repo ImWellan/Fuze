@@ -14,6 +14,8 @@ public static class ContextActionIds
     public const string OpenTmdb = "OpenTmdb";
     public const string ChangeAssociation = "ChangeAssociation";
     public const string AdaptSeriesOrganization = "AdaptSeriesOrganization";
+    public const string CreateOtherSeason = "CreateOtherSeason";
+    public const string EpisodeOrder = "EpisodeOrder";
     public const string IncompleteCollectionToggle = "IncompleteCollectionToggle";
     public const string ChapterSkip = "ChapterSkip";
     public const string Synchronize = "Synchronize";
@@ -81,7 +83,8 @@ public static class ContextMenuCatalog
             [ContextMenuContext.Series] = MediaActions(includeInformation: false, includeOrganization: true, includeChapterSkip: true),
             // Both the file menu and the episode card use this same context;
             // unavailable bindings are omitted, never manufactured by the catalog.
-            [ContextMenuContext.Episode] = MediaActions(includeInformation: true),
+            [ContextMenuContext.Episode] = Ordered(MediaActions(includeInformation: true)
+                .Append(A(ContextActionIds.EpisodeOrder, "Library.EpisodeOrder.Title")).ToArray()),
             [ContextMenuContext.Season] = SeasonActions(),
             [ContextMenuContext.Actor] = Ordered(
                 A(ContextActionIds.OpenTmdb, "Voir la fiche sur TMDB"),
@@ -128,9 +131,11 @@ public static class ContextMenuCatalog
         {
             actions.Insert(5, A(ContextActionIds.AdaptSeriesOrganization, "Adapter / Annuler l’organisation de la série"));
             actions.Insert(6, A(ContextActionIds.IncompleteCollectionToggle, "Library.IncompleteCollection.ExclusionAction"));
+            actions.Insert(6, A(ContextActionIds.CreateOtherSeason, "Library.OtherSeason.Create"));
+            actions.Insert(7, A(ContextActionIds.EpisodeOrder, "Library.EpisodeOrder.Title"));
         }
         if (includeChapterSkip)
-            actions.Insert(includeOrganization ? 7 : 5, A(ContextActionIds.ChapterSkip, "Settings.ChapterSkip.Title"));
+            actions.Insert(includeOrganization ? 8 : 5, A(ContextActionIds.ChapterSkip, "Settings.ChapterSkip.Title"));
         if (includeMovieVersions)
             actions.Insert(5, A(ContextActionIds.ManageMovieVersions, "Gérer les versions"));
         if (includeInformation) actions.Add(A(ContextActionIds.MediaInformation, "Informations"));

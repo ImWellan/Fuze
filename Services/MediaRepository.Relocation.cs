@@ -35,6 +35,8 @@ public sealed partial class MediaRepository
               EXISTS(SELECT 1 FROM media_metadata WHERE file_path=$path) OR
               EXISTS(SELECT 1 FROM media_cast WHERE file_path=$path) OR
               EXISTS(SELECT 1 FROM media_user_state WHERE media_id=e.media_id) OR
+              EXISTS(SELECT 1 FROM other_season_associations WHERE media_id=e.media_id) OR
+              EXISTS(SELECT 1 FROM tmdb_match_exclusions WHERE media_id=e.media_id) OR
               EXISTS(SELECT 1 FROM media_progress WHERE media_id=e.media_id OR location=$path) OR
               EXISTS(SELECT 1 FROM playlist_media WHERE media_id=e.media_id OR location=$path) OR
               EXISTS(SELECT 1 FROM watch_intervals WHERE media_id=e.media_id) OR
@@ -80,6 +82,10 @@ public sealed partial class MediaRepository
                 if (!delete && !DestinationIsEmpty(c, tx, t.MediaId, t.NewPath))
                     throw new InvalidOperationException("Le candidat possède déjà une fiche ou des données utilisateur. Utilisez l’Assistant de doublons pour examiner ce conflit sans écrasement.");
             }
+            // media_cast references media_metadata.file_path without ON UPDATE
+            // CASCADE. Both paths move in this transaction; enforce the relation
+            // at COMMIT, not between the two UPDATE statements.
+            if (!delete) Execute(c, tx, "PRAGMA defer_foreign_keys = ON;");
             var scope = CreateFileScope(c, tx, targets);
             var before = CaptureFileRows(c, tx, scope);
             // Intent precedes mutation; intent, data and final UndoAvailable

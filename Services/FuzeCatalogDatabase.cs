@@ -212,6 +212,18 @@ public static class FuzeCatalogDatabase
                     file_path TEXT NOT NULL UNIQUE COLLATE NOCASE
                 );
 
+                -- A bonus may point to a completely different series. Do not
+                -- feed that identity back into the parent series synchronizer.
+                CREATE TABLE IF NOT EXISTS other_season_associations (
+                    media_id TEXT PRIMARY KEY REFERENCES media_entities(media_id) ON DELETE CASCADE,
+                    details TEXT NOT NULL
+                );
+
+                -- A deliberate non-match follows the local file, not a TMDB ID shared by other copies.
+                CREATE TABLE IF NOT EXISTS tmdb_match_exclusions (
+                    media_id TEXT PRIMARY KEY REFERENCES media_entities(media_id) ON DELETE CASCADE
+                );
+
                 CREATE TABLE IF NOT EXISTS rename_displaced_media (
                     archive_id TEXT PRIMARY KEY, operation_id TEXT NOT NULL,
                     original_path TEXT NOT NULL COLLATE NOCASE, archive_path TEXT NOT NULL UNIQUE COLLATE NOCASE,

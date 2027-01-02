@@ -940,6 +940,7 @@ public partial class MainWindow : Window
     // incrémentale dès que le worker devient libre.
     private readonly Dictionary<MediaLibraryData, HashSet<string>>
         _pendingIncrementalLibraryFiles = [];
+    private IDisposable? _queuedTmdbAssociations;
     private bool _incrementalSynchronizationDispatchPending;
     private bool _incrementalSynchronizationTaskRunning;
     // Un index stale découvert pendant le démarrage d'un média personnel ne
@@ -6706,7 +6707,10 @@ public partial class MainWindow : Window
         ResolveLibrarySeriesCardSource(
             IEnumerable<(string Path, TmdbMediaMetadata? Metadata)> candidates) =>
         candidates
-            .OrderBy(candidate => candidate.Metadata?.SeasonNumber ?? int.MaxValue)
+            // A crossover's filename is not a season of the parent series.
+            .OrderBy(candidate => IsOtherSeasonFile(candidate.Path))
+            .ThenByDescending(candidate => GetSeriesTmdbId(candidate.Metadata) > 0)
+            .ThenBy(candidate => candidate.Metadata?.SeasonNumber ?? int.MaxValue)
             .ThenBy(candidate => candidate.Metadata?.EpisodeNumber ?? int.MaxValue)
             .ThenBy(candidate => candidate.Path, NaturalPathComparer.Instance)
             .First();
@@ -9650,7 +9654,9 @@ public partial class MainWindow : Window
         return $"{count}\u00A0{label}";
     }
 
-    private async void LibrarySyncButton_OnClick(object sender, RoutedEventArgs e)
+    private void LibrarySyncButton_OnClick(object sender, RoutedEventArgs e) => StartGlobalLibrarySync();
+
+    private async void StartGlobalLibrarySync(HashSet<string>? retryKeys = null)
     {
         if (_tmdbSynchronizationInProgress)
             return;
@@ -9701,6 +9707,8 @@ public partial class MainWindow : Window
 
         if (taskCenterLaunch && !_backgroundTaskScheduler.IsOperationPending("tmdb-sync:all")) return;
 
+        if (_tmdbSynchronizationInProgress) return;
+        using var associationBatch = _healthCenterService.DeferAnalysisForAssociation(refresh: false);
         var synchronizationSnapshot = _mediaRepository.Load();
         var synchronizationSnapshotStamp =
             _mediaRepository.GetMetadataFileStamp();
@@ -9716,19 +9724,21 @@ public partial class MainWindow : Window
         _tmdbSynchronizationRollbackRequested = false;
         _tmdbSynchronizationInProgress = true;
         _taskCenterPauseRequested = false;
+        var failedLibraries = new HashSet<string>(StringComparer.Ordinal);
+        var batchFinished = false;
+        void ResumeGlobal()
+        {
+            _resumePendingAllLibrariesSynchronization = true;
+            StartGlobalLibrarySync(batchFinished && failedLibraries.Count > 0 ? failedLibraries : retryKeys);
+        }
         var task = _backgroundTaskScheduler.BeginOperation(
             "tmdb-sync:all", "tmdb.synchronization",
             "Synchronisation — toutes les médiathèques",
             BackgroundWorkPriority.UserSynchronization,
             pause: PauseSynchronizationFromTaskCenter,
             cancel: () => CancelSynchronizationFromTaskCenter("tmdb-sync:all"),
-            resume: () => QueueSynchronizationTaskExecution("tmdb-sync:all", () =>
-            {
-                _resumePendingAllLibrariesSynchronization = true;
-                LibrarySyncButton_OnClick(this, new RoutedEventArgs());
-            }),
-            retry: () => QueueSynchronizationTaskExecution("tmdb-sync:all", () =>
-                LibrarySyncButton_OnClick(this, new RoutedEventArgs())),
+            resume: () => QueueSynchronizationTaskExecution("tmdb-sync:all", ResumeGlobal),
+            retry: () => QueueSynchronizationTaskExecution("tmdb-sync:all", ResumeGlobal),
             resumeBlockReason: PendingSynchronizationBlockReason,
             element: BackgroundTaskElementResolver.AllLibraries);
         _activeSynchronizationTask = task;
@@ -9747,7 +9757,8 @@ public partial class MainWindow : Window
             // Le bouton global de synchronisation travaille toujours sur
             // toutes les médiathèques, même si une seule est actuellement
             // sélectionnée (ou si aucune n'a encore été ouverte).
-            var libraries = _mediaLibraries.ToArray();
+            var libraries = _mediaLibraries.Where(item => retryKeys is null ||
+                retryKeys.Contains(LibraryIndexStore.GetLibraryKey(item))).ToArray();
             var total = new TmdbSynchronizationReport(0, 0, 0, 0, 0);
             foreach (var library in libraries)
             {
@@ -9794,11 +9805,23 @@ public partial class MainWindow : Window
                         "{0}", fileName);
                     ReportSynchronizationTaskProgress(libraryTask, fileName);
                 });
-                var report = await _tmdbMetadataService.SynchronizeLibraryAsync(
-                    library, filesToSynchronize, progress,
-                    synchronizationCancellation.Token,
-                    forceRefresh: true,
-                    resumeRequested: resumeRequested);
+                TmdbSynchronizationReport report;
+                try
+                {
+                    report = await _tmdbMetadataService.SynchronizeLibraryAsync(
+                        library, filesToSynchronize, progress, synchronizationCancellation.Token,
+                        forceRefresh: retryKeys is null, resumeRequested: resumeRequested);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+                    Microsoft.Data.Sqlite.SqliteException or HttpRequestException)
+                {
+                    synchronizationCancellation.Token.ThrowIfCancellationRequested();
+                    failedLibraries.Add(LibraryIndexStore.GetLibraryKey(library));
+                    WriteDiagnosticLog($"Synchronisation — {library.Name} : {error}");
+                    libraryTask.Fail(error.Message);
+                    activeLibraryTask = null;
+                    continue;
+                }
                 synchronizationCancellation.Token.ThrowIfCancellationRequested();
                 QueueOpportunisticLocalDataCompletion(library, filesToSynchronize);
                 var currentProblemKeys = ReplaceSynchronizationProblemsForFiles(
@@ -9854,7 +9877,13 @@ public partial class MainWindow : Window
                 synchronizationCancellation.Token.ThrowIfCancellationRequested();
                 LibrarySyncStatusText.Text = synchronizationSummary;
             }
-            completed = true;
+            batchFinished = true;
+            completed = failedLibraries.Count == 0;
+            if (!completed)
+            {
+                failure = LocalizationService.Format("Synchronisation incomplète : {0} médiathèque(s) à réessayer.", failedLibraries.Count);
+                LibrarySyncStatusText.Text = failure;
+            }
         }
         catch (TmdbNotConfiguredException)
         {
@@ -9943,7 +9972,7 @@ public partial class MainWindow : Window
             }
             LibrarySyncStatusText.Visibility = Visibility.Visible;
             _tmdbSynchronizationInProgress = false;
-            if (completed)
+            if (batchFinished && !synchronizationCancellation.IsCancellationRequested)
                 foreach (var (library, files) in actorScopes)
                     QueueTmdbActorSynchronization(library, files);
             _tmdbSynchronizationRollbackRequested = false;
@@ -10065,26 +10094,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        LibrarySyncStatusText.Text = LocalizationService.Format(
-            "Préparation de {0}…", dialog.Result.Name);
-        LibrarySyncStatusText.Visibility = Visibility.Visible;
-        // Donner au compositeur WPF une occasion de peindre l’état d’attente
-        // avant l’indexation et le rafraîchissement de la navigation.
-        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
         var newLibrary = CloneMediaLibrary(dialog.Result);
         _mediaLibraries.Add(newLibrary);
         _selectedMediaLibrary = newLibrary;
         RefreshLibraryDriveKeepAwake();
-        LibrarySyncStatusText.Text = LocalizationService.Format(
-            "Vérification des fichiers de {0}…", newLibrary.Name);
         RefreshLibraryFolders();
         PersistSession();
 
-        LibrarySyncStatusText.Text = LocalizationService.Format(
-            "Synchronisation de {0} en cours…", newLibrary.Name);
-        // La synchronisation TMDB reste exécutée par FuzeLibrary. Attendre
-        // sa fin ici garde la progression dans la ligne TMDB, sans bloquer
-        // le thread WPF puisque chaque étape est asynchrone.
+        // Only the operation that owns a task may announce synchronization.
         await LoadAndSynchronizeMediaLibraryAsync(newLibrary);
     }
 
@@ -11333,6 +11350,10 @@ public partial class MainWindow : Window
         if (!problemCanBeResolvedByFinalAssociation)
             return false;
 
+        // Extras do not need an association with their parent series.
+        if (IsSeriesLibrary(library.Type) && IsOtherSeasonFile(path))
+            return true;
+
         if (!finalMetadata.TryGetValue(path, out var metadata))
             return false;
 
@@ -11503,12 +11524,11 @@ public partial class MainWindow : Window
 
     private async Task SynchronizeSingleMediaLibraryAsync(MediaLibraryData library,
         bool manual = false, IReadOnlyCollection<string>? filesOverride = null,
-        bool forceFilesOverride = false, bool resumeRequested = false)
+        bool forceFilesOverride = false, bool resumeRequested = false, bool retryFailedRun = false)
     {
         if (resumeRequested && filesOverride is null && _pendingLibrarySynchronization is { TargetFiles: not null } pendingScope)
         { filesOverride = pendingScope.TargetFiles; forceFilesOverride = pendingScope.ForceTargetFiles; }
         var requestedTaskId = SynchronizationTaskId(library);
-        var taskCenterLaunch = _backgroundTaskScheduler.IsOperationPending(requestedTaskId);
         if (!_safeMode.IsEnabled(SafeModeComponent.Synchronization))
         {
             if (resumeRequested)
@@ -11523,109 +11543,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var isSelected = ReferenceEquals(_selectedMediaLibrary, library);
-        var detailWasEpisodesPage = isSelected && _librarySeriesEpisodesPageVisible;
-        var detailSeasonToRestore = detailWasEpisodesPage
-            ? _librarySelectedSeasonNumber
-            : null;
-        var detailPathBeforeSynchronization = isSelected
-            ? _libraryDetailMediaPath
-            : null;
-        var wasSynchronized = library.IsSynchronized == true;
-        var synchronizedPaths = (library.SynchronizedFiles ?? [])
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var indexedFiles = filesOverride is null
-            ? await GetIndexedLibraryFilesAsync(library, forceRefresh: manual)
-            : await GetIndexedLibraryFilesAsync(library);
-        if (taskCenterLaunch && !_backgroundTaskScheduler.IsOperationPending(requestedTaskId)) return;
-        await TrackLibraryFileChangesAsync(library, indexedFiles);
-        var filesToSynchronize = filesOverride is not null
-            ? filesOverride.Where(File.Exists)
-                .Where(path => forceFilesOverride || !wasSynchronized ||
-                               !synchronizedPaths.Contains(path))
-                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
-            : manual
-                ? indexedFiles
-            : wasSynchronized && synchronizedPaths.Count > 0
-                ? indexedFiles.Where(path => !synchronizedPaths.Contains(path))
-                    .ToArray()
-                : indexedFiles;
-
-        if (filesToSynchronize.Length == 0)
-        {
-            if (resumeRequested)
-            {
-                var finishedTask = new BackgroundTaskScheduler.OperationHandle(_backgroundTaskScheduler, requestedTaskId);
-                finishedTask.Report("Finalisation", 0, 0);
-                finishedTask.Complete();
-                ClearActiveManualSynchronization();
-            }
-            // Une médiathèque déjà synchronisée sans nouveau chemin ne doit
-            // jamais relancer le worker TMDB. Nettoyer seulement les chemins
-            // supprimés de son manifeste local, puis afficher immédiatement
-            // les données persistées.
-            if (wasSynchronized && synchronizedPaths.Count > 0)
-            {
-                var currentManifest = indexedFiles
-                    .Where(path => synchronizedPaths.Contains(path) && File.Exists(path))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                if (!currentManifest.SequenceEqual(
-                        library.SynchronizedFiles ?? [],
-                        StringComparer.OrdinalIgnoreCase))
-                    library.SynchronizedElementCount = null;
-                library.SynchronizedFiles = currentManifest;
-                InvalidateLibraryPresentationCache(library);
-                PersistSession();
-            }
-            // Même lorsqu'aucun fichier ne nécessite une nouvelle requête,
-            // un problème historique peut être devenu faux après une
-            // association ou une écriture de cache précédente. Comparer les
-            // problèmes à l'état TMDB final évite de laisser l'ancien échec
-            // visible indéfiniment.
-            RemoveResolvedSynchronizationProblems(library, indexedFiles);
-            ShowLibrarySyncStatus(LocalizationService.Get(
-                "Médiathèque déjà à jour."));
-            if (isSelected)
-                await LoadSelectedLibraryFilesAsync(library, preserveDetails: true);
-            return;
-        }
-
-        var newFileCount = filesToSynchronize.Count(path =>
-            !synchronizedPaths.Contains(path));
-
-        ShowLibrarySyncStatus(LocalizationService.Format(
-            "Préparation de {0}…", library.Name));
-        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
-        if (!EnsureTmdbConfiguredForLibrarySync())
-        {
-            if (resumeRequested)
-                _backgroundTaskScheduler.ResetResumeAvailable(SynchronizationTaskId(library));
-            return;
-        }
-        if (manual && !await RequirePreOperationBackupAsync(
-                $"Synchronisation de {library.Name}"))
-        {
-            if (resumeRequested)
-                _backgroundTaskScheduler.ResetResumeAvailable(SynchronizationTaskId(library));
-            return;
-        }
-
-        if (taskCenterLaunch && !_backgroundTaskScheduler.IsOperationPending(requestedTaskId)) return;
-
-        var previouslyActiveProblemKeys = _synchronizationProblems.Keys
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var synchronizationSnapshot =
-            _mediaRepository.LoadForFiles(filesToSynchronize);
-        if (manual)
-        {
-            _activeManualLibrarySynchronization = CreatePendingLibrarySynchronization(library);
-            _activeManualLibrarySynchronization.TargetFiles = filesOverride is null ? null : [.. filesToSynchronize];
-            _activeManualLibrarySynchronization.ForceTargetFiles = forceFilesOverride;
-            _pendingLibrarySynchronization = ClonePendingLibrarySynchronization(
-                _activeManualLibrarySynchronization);
-            PersistSession();
-        }
+        using var associationBatch = _healthCenterService.DeferAnalysisForAssociation(refresh: false);
         var cancellationFile = Path.Combine(Path.GetTempPath(),
             $"fuze-tmdb-{Guid.NewGuid():N}.cancel");
         using var synchronizationCancellation = new CancellationTokenSource();
@@ -11634,28 +11552,139 @@ public partial class MainWindow : Window
         _tmdbSynchronizationRollbackRequested = false;
         _tmdbSynchronizationInProgress = true;
         _taskCenterPauseRequested = false;
-        var synchronizationElement = SynchronizationDisplayElement(library, filesOverride, synchronizationSnapshot);
+        string[] filesToSynchronize = [];
+        var workerStarted = false;
+        var syncStarted = Stopwatch.GetTimestamp();
         var task = _backgroundTaskScheduler.BeginOperation(
             SynchronizationTaskId(library), "tmdb.synchronization",
             $"Synchronisation — {library.Name}",
             BackgroundWorkPriority.UserSynchronization,
-            pause: manual ? PauseSynchronizationFromTaskCenter : null,
             cancel: () => CancelSynchronizationFromTaskCenter(SynchronizationTaskId(library)),
             resume: manual ? () => QueueSynchronizationTaskExecution(requestedTaskId, () =>
                 _ = SynchronizeSingleMediaLibraryAsync(library, manual: true, resumeRequested: true)) : null,
             retry: () => QueueSynchronizationTaskExecution(requestedTaskId, () =>
-                _ = SynchronizeSingleMediaLibraryAsync(library, manual: true)),
+                _ = SynchronizeSingleMediaLibraryAsync(library, manual: true,
+                    filesOverride: filesToSynchronize.Length > 0 ? filesToSynchronize : filesOverride,
+                    forceFilesOverride: forceFilesOverride, retryFailedRun: true, resumeRequested: workerStarted)),
             resumeBlockReason: PendingSynchronizationBlockReason,
-            element: synchronizationElement);
+            element: SynchronizationDisplayElement(library, null));
         _activeSynchronizationTask = task;
         using var synchronizationTaskScope = task.EnterScope();
-        task.Report("Préparation", 0, filesToSynchronize.Length);
         var completed = false;
         string? failure = null;
         try
         {
+            task.Report("Préparation");
             ShowLibrarySyncStatus(LocalizationService.Format(
                 "Préparation de {0}…", library.Name));
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+            synchronizationCancellation.Token.ThrowIfCancellationRequested();
+            task.Report("Vérification");
+            var isSelected = ReferenceEquals(_selectedMediaLibrary, library);
+            var detailWasEpisodesPage = isSelected && _librarySeriesEpisodesPageVisible;
+            var detailSeasonToRestore = detailWasEpisodesPage
+                ? _librarySelectedSeasonNumber
+                : null;
+            var detailPathBeforeSynchronization = isSelected
+                ? _libraryDetailMediaPath
+                : null;
+            var wasSynchronized = library.IsSynchronized == true;
+            var synchronizedPaths = (library.SynchronizedFiles ?? [])
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var indexedFiles = filesOverride is null
+                ? await GetIndexedLibraryFilesAsync(library, forceRefresh: manual)
+                : await GetIndexedLibraryFilesAsync(library);
+            synchronizationCancellation.Token.ThrowIfCancellationRequested();
+            await TrackLibraryFileChangesAsync(library, indexedFiles);
+            synchronizationCancellation.Token.ThrowIfCancellationRequested();
+            var retryIndex = retryFailedRun ? indexedFiles.ToHashSet(StringComparer.OrdinalIgnoreCase) : null;
+            filesToSynchronize = filesOverride is not null
+                ? filesOverride.Where(path => (retryIndex is null || retryIndex.Contains(path)) && File.Exists(path))
+                    .Where(path => retryFailedRun || forceFilesOverride || !wasSynchronized ||
+                                   !synchronizedPaths.Contains(path))
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+                : manual
+                    ? indexedFiles
+                : wasSynchronized && synchronizedPaths.Count > 0
+                    ? indexedFiles.Where(path => !synchronizedPaths.Contains(path))
+                        .ToArray()
+                    : indexedFiles;
+
+            if (IsSeriesLibrary(library.Type))
+                filesToSynchronize = filesToSynchronize.Where(file => !IsOtherSeasonFile(file)).ToArray();
+
+            if (filesToSynchronize.Length == 0)
+            {
+                task.Report("Finalisation", 0, 0);
+                completed = true;
+                // Une médiathèque déjà synchronisée sans nouveau chemin ne doit
+                // jamais relancer le worker TMDB. Nettoyer seulement les chemins
+                // supprimés de son manifeste local, puis afficher immédiatement
+                // les données persistées.
+                if (wasSynchronized && synchronizedPaths.Count > 0)
+                {
+                    var currentManifest = indexedFiles
+                        .Where(path => (synchronizedPaths.Contains(path) ||
+                            IsSeriesLibrary(library.Type) && IsOtherSeasonFile(path)) && File.Exists(path))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                    if (!currentManifest.SequenceEqual(
+                            library.SynchronizedFiles ?? [],
+                            StringComparer.OrdinalIgnoreCase))
+                        library.SynchronizedElementCount = null;
+                    library.SynchronizedFiles = currentManifest;
+                    InvalidateLibraryPresentationCache(library);
+                    PersistSession();
+                }
+                // Même lorsqu'aucun fichier ne nécessite une nouvelle requête,
+                // un problème historique peut être devenu faux après une
+                // association ou une écriture de cache précédente. Comparer les
+                // problèmes à l'état TMDB final évite de laisser l'ancien échec
+                // visible indéfiniment.
+                RemoveResolvedSynchronizationProblems(library, indexedFiles);
+                ShowLibrarySyncStatus(LocalizationService.Get(
+                    "Médiathèque déjà à jour."));
+                if (isSelected)
+                    await LoadSelectedLibraryFilesAsync(library, preserveDetails: true);
+                return;
+            }
+
+            var newFileCount = filesToSynchronize.Count(path =>
+                !synchronizedPaths.Contains(path));
+
+            task.Report("Préparation", 0, filesToSynchronize.Length);
+            if (!EnsureTmdbConfiguredForLibrarySync())
+            {
+                synchronizationCancellation.Cancel();
+                return;
+            }
+            if (manual && !await RequirePreOperationBackupAsync(
+                    $"Synchronisation de {library.Name}"))
+            {
+                synchronizationCancellation.Cancel();
+                return;
+            }
+
+            synchronizationCancellation.Token.ThrowIfCancellationRequested();
+
+            var previouslyActiveProblemKeys = _synchronizationProblems.Keys
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var synchronizationSnapshot = await RunScheduled(
+                () => _mediaRepository.LoadForFiles(filesToSynchronize),
+                BackgroundResource.Sql, BackgroundWorkPriority.UserSynchronization);
+            synchronizationCancellation.Token.ThrowIfCancellationRequested();
+            var synchronizationElement = SynchronizationDisplayElement(library, filesOverride, synchronizationSnapshot);
+            task.SetElement(synchronizationElement);
+            if (manual)
+            {
+                _activeManualLibrarySynchronization = CreatePendingLibrarySynchronization(library);
+                _activeManualLibrarySynchronization.TargetFiles = filesOverride is null ? null : [.. filesToSynchronize];
+                _activeManualLibrarySynchronization.ForceTargetFiles = forceFilesOverride;
+                _pendingLibrarySynchronization = ClonePendingLibrarySynchronization(
+                    _activeManualLibrarySynchronization);
+                PersistSession();
+                task.SetPauseAction(PauseSynchronizationFromTaskCenter);
+            }
 
             var worker = FindFuzeLibraryWorker();
             if (string.IsNullOrWhiteSpace(worker))
@@ -11700,13 +11729,31 @@ public partial class MainWindow : Window
             startInfo.ArgumentList.Add(LibraryIndexStore.GetLibraryKey(library));
             if (resumeRequested)
                 startInfo.ArgumentList.Add("--resume");
-            if (forceFilesOverride || manual)
+            if (!retryFailedRun && (forceFilesOverride || manual))
                 startInfo.ArgumentList.Add("--force-refresh");
             var sendFilesOnly = filesOverride is not null ||
                 (!manual && wasSynchronized && synchronizedPaths.Count > 0);
+            var pipeFiles = sendFilesOnly &&
+                filesToSynchronize.Sum(path => (long)path.Length + 12) > 24_000;
             if (sendFilesOnly)
             {
-                foreach (var file in filesToSynchronize)
+                // Supply parsing context without asking the worker to rescan
+                // whole folders for an incremental or single-file update.
+                if (LibraryMediaTypePolicy.ContentKinds(library.Type) == LibraryContentKinds.Mixed)
+                    foreach (var root in library.Folders ?? [])
+                    {
+                        startInfo.ArgumentList.Add("--scope-root");
+                        startInfo.ArgumentList.Add(root);
+                    }
+                // Large incremental batches can exceed the Windows command-line
+                // limit. Send the same explicit scope, never fall back to a full scan.
+                if (pipeFiles)
+                {
+                    startInfo.RedirectStandardInput = true;
+                    startInfo.StandardInputEncoding = new UTF8Encoding(false);
+                    startInfo.ArgumentList.Add("--files-stdin");
+                }
+                else foreach (var file in filesToSynchronize)
                 {
                     startInfo.ArgumentList.Add("--file");
                     startInfo.ArgumentList.Add(file);
@@ -11739,6 +11786,12 @@ public partial class MainWindow : Window
                 return;
             }
 
+            workerStarted = true;
+            if (pipeFiles)
+            {
+                using var input = process.StandardInput;
+                await input.WriteAsync(JsonSerializer.Serialize(filesToSynchronize));
+            }
             TmdbSynchronizationReport? report = null;
             while (await process.StandardOutput.ReadLineAsync() is { } line)
             {
@@ -11819,8 +11872,15 @@ public partial class MainWindow : Window
                 library, filesToSynchronize, report.Problems);
             RemoveResolvedSynchronizationProblems(library, indexedFiles);
             library.IsSynchronized = true;
+            // A watcher may already have discovered the next batch. Only
+            // acknowledge this worker's actual input, plus the previous manifest.
+            var acknowledged = filesToSynchronize.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (wasSynchronized) acknowledged.UnionWith(synchronizedPaths);
+            if (report.Failed > 0)
+                task.Warn($"{report.Failed} élément(s) nécessitent une nouvelle tentative.");
             library.SynchronizedFiles = indexedFiles
-                .Where(File.Exists)
+                .Where(path => (acknowledged.Contains(path) ||
+                    IsSeriesLibrary(library.Type) && IsOtherSeasonFile(path)) && File.Exists(path))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             var newProblemCount = currentProblemKeys.Count(key =>
@@ -11935,6 +11995,10 @@ public partial class MainWindow : Window
             RefreshLibraryPersonOwnedMediaMap();
             completed = true;
         }
+        catch (OperationCanceledException) when (synchronizationCancellation.IsCancellationRequested)
+        {
+            // The worker may not yet exist when cancellation comes from the task center.
+        }
         catch (TmdbNotConfiguredException)
         {
             failure = "Jeton TMDB absent ou invalide.";
@@ -11989,16 +12053,23 @@ public partial class MainWindow : Window
                 // Nettoyage opportuniste du signal d'annulation.
             }
 
+            BackgroundSchedulerTrace.Event("CATALOG_SYNC_TIMING",
+                $"id={requestedTaskId} files={filesToSynchronize.Length} completed={completed} retry={retryFailedRun} elapsed_ms={Stopwatch.GetElapsedTime(syncStarted).TotalMilliseconds:F0}");
             _tmdbSynchronizationInProgress = false;
-            if (completed)
+            if (completed && filesToSynchronize.Length > 0)
                 QueueTmdbActorSynchronization(library, filesToSynchronize);
+            if (!completed && !_isClosing)
+                ShowLibrarySyncStatus(LocalizationService.Get(synchronizationCancellation.IsCancellationRequested
+                    ? _tmdbSynchronizationRollbackRequested ? "Synchronisation TMDB annulée." : "Synchronisation TMDB arrêtée."
+                    : "La synchronisation de cette médiathèque a échoué."));
             _tmdbSynchronizationRollbackRequested = false;
             if (ReferenceEquals(_tmdbSynchronizationCancellation, synchronizationCancellation))
             {
                 _tmdbSynchronizationCancellation = null;
                 _tmdbSynchronizationCancellationFile = null;
             }
-            if (manual && !_taskCenterPauseRequested)
+            if (manual && !_taskCenterPauseRequested &&
+                (_activeManualLibrarySynchronization is not null || resumeRequested))
                 ClearActiveManualSynchronization();
             if (ReferenceEquals(_activeSynchronizationTask, task))
                 _activeSynchronizationTask = null;
@@ -12183,7 +12254,7 @@ public partial class MainWindow : Window
                                 GetLibrarySources(library).Count > 0 &&
                                 library.AutoSynchronize &&
                                 _tmdbMetadataService.IsConfigured;
-        if (shouldSynchronize)
+        if (shouldSynchronize && !_tmdbSynchronizationInProgress)
         {
             // La synchronisation externe rend la liste à la fin. Ne pas
             // charger une première fois la même médiathèque avant le worker.
@@ -12192,13 +12263,13 @@ public partial class MainWindow : Window
         else if (ReferenceEquals(_selectedMediaLibrary, library))
         {
             await LoadSelectedLibraryFilesAsync(library);
+            if (shouldSynchronize && _mediaLibraries.Contains(library))
+                QueueIncrementalLibrarySynchronization(library, await GetIndexedLibraryFilesAsync(library));
         }
     }
 
     private static bool SupportsTmdbLibraryType(string? type) =>
-        type?.Trim().ToLowerInvariant() is "movie" or "film" or "films" or
-        "animated-movie" or "documentary" or
-        "tv" or "television" or "series" or "anime" or "other-series";
+        LibraryMediaTypePolicy.SupportsTmdb(type);
 
     private async void DeleteMediaLibrary(MediaLibraryData library)
     {
@@ -12476,11 +12547,14 @@ public partial class MainWindow : Window
                 // Une migration peut toucher plusieurs épisodes et réécrire
                 // un cache JSON volumineux. Ne pas bloquer le dispatcher au
                 // moment où la liste est simplement remise à jour.
-                await RunScheduled(() =>
-                    _tmdbMetadataService.SaveMetadataRange(migratedMetadata));
+                var savedMigration = await RunScheduled(() =>
+                {
+                    _tmdbMetadataService.SaveMetadataRange(migratedMetadata);
+                    return _mediaRepository.LoadForFiles(migratedMetadata.Select(entry => entry.FilePath));
+                });
                 var mergedMetadata = new Dictionary<string, TmdbMediaMetadata>(
                     metadataByFile, StringComparer.OrdinalIgnoreCase);
-                foreach (var entry in migratedMetadata)
+                foreach (var entry in savedMigration.Values)
                     mergedMetadata[entry.FilePath] = entry;
                 metadataByFile = mergedMetadata;
             }
@@ -12543,7 +12617,8 @@ public partial class MainWindow : Window
             }
 
             metadataByFile = cleanedSeriesMetadata;
-            if (library.IsSynchronized == true && metadataByFile.Count < files.Length)
+            if (library.IsSynchronized == true && metadataByFile.Count < files.Length &&
+                files.Any(file => !IsOtherSeasonFile(file) && !metadataByFile.ContainsKey(file)))
                 seriesMetadataNeedsRepair = true;
         }
 
@@ -12701,6 +12776,7 @@ public partial class MainWindow : Window
             StringComparer.OrdinalIgnoreCase);
         foreach (var group in files
                      .Where(File.Exists)
+                     .Where(path => !IsOtherSeasonFile(path))
                      .Where(path => !metadataByFile.TryGetValue(path, out var known) ||
                          LibraryMediaTypePolicy.MetadataKind(known) != LibraryMediaKind.Movie)
                      .GroupBy(path => GetSeriesFolderGroupKey(path, library),
@@ -12983,8 +13059,9 @@ public partial class MainWindow : Window
         // Opening an already indexed library must not wait behind an identical
         // low-priority reconciliation. A genuinely different index still waits
         // for the serialized writer, preserving rename/identity ordering.
-        if (_libraryBaselineTrackingActive.TryGetValue(library, out var active) && priority < active.Priority &&
-            active.Files.Length == files.Count && active.Files.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(files))
+        if (_libraryBaselineTrackingActive.TryGetValue(library, out var active) &&
+            active.Files.Length == files.Count && active.Files.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(files) &&
+            priority < active.Priority && !_tmdbSynchronizationInProgress)
             return false;
         if (!_libraryBaselineTrackingGates.TryGetValue(library, out var gate))
             _libraryBaselineTrackingGates[library] = gate = new SemaphoreSlim(1, 1);
@@ -13094,10 +13171,7 @@ public partial class MainWindow : Window
             // Sans baseline, il est impossible de distinguer le contenu déjà
             // présent d'un ajout récent. Établir une référence ne doit donc
             // pas faire remonter toute la médiathèque dans l'Accueil.
-            await _backgroundTaskScheduler.Schedule("library.baseline-save", priority, BackgroundResource.Disk,
-                token => _mediaRepository.SaveRecentBaseline(library, currentEntries, token,
-                    refreshKnownFingerprints: priority != BackgroundWorkPriority.Maintenance), cancellationToken: ApplicationStartup.Cancellation,
-                awaitCancellationCompletion: true);
+            if (!await PersistCatalogBaselineAsync(library, currentEntries, priority)) return false;
             _libraryRecentBaselineCache[library] = currentEntries.ToArray();
             if (!library.HasCompletedInitialScan)
             {
@@ -13107,6 +13181,8 @@ public partial class MainWindow : Window
         }
         else
         {
+            if ((delta.BaselineChanged || baselineWasEnriched) &&
+                !await PersistCatalogBaselineAsync(library, currentEntries, priority)) return false;
             foreach (var addition in delta.Additions)
             {
                 (library.RecentlyAdded ??= []).Add(new LibraryRecentMediaData
@@ -13119,14 +13195,13 @@ public partial class MainWindow : Window
                 changed = true;
             }
 
-            if (delta.BaselineChanged || baselineWasEnriched)
-                await _backgroundTaskScheduler.Schedule("library.baseline-save", priority, BackgroundResource.Disk,
-                    token => _mediaRepository.SaveRecentBaseline(library, currentEntries, token,
-                        refreshFingerprints: delta.BaselineChanged,
-                        refreshKnownFingerprints: priority != BackgroundWorkPriority.Maintenance), cancellationToken: ApplicationStartup.Cancellation,
-                    awaitCancellationCompletion: true);
             _libraryRecentBaselineCache[library] = currentEntries.ToArray();
         }
+
+        // A later startup can also finish a sampling pass interrupted by shutdown.
+        if (delta.BaselineChanged || !hasPersistedBaseline ||
+            currentEntries.Any(entry => entry.Fingerprint is not { SampleHash.Length: > 0 }))
+            QueueBaselineSampling(library);
 
         if (library.RecentlyAdded is { Count: > 200 })
         {
@@ -13738,6 +13813,7 @@ public partial class MainWindow : Window
             _pendingIncrementalLibraryFiles[library] = pending;
         }
         pending.UnionWith(files);
+        _queuedTmdbAssociations ??= _healthCenterService.DeferAnalysisForAssociation(refresh: false);
 
         if (!_tmdbSynchronizationInProgress &&
             !_incrementalSynchronizationDispatchPending)
@@ -13759,6 +13835,7 @@ public partial class MainWindow : Window
 
         var synchronizedFiles = (library.SynchronizedFiles ?? []).ToArray();
         var files = indexedFiles.ToArray();
+        using var discovery = _backgroundTaskScheduler.ReserveCatalogWork();
         try
         {
             var additions = await RunScheduled(() =>
@@ -13790,6 +13867,7 @@ public partial class MainWindow : Window
         {
             if (next.Key is not null)
                 _pendingIncrementalLibraryFiles.Remove(next.Key);
+            ReleaseEmptyIncrementalQueue();
             return;
         }
 
@@ -13797,6 +13875,13 @@ public partial class MainWindow : Window
         _incrementalSynchronizationTaskRunning = true;
         _ = RunQueuedIncrementalLibrarySynchronizationAsync(next.Key,
             next.Value.ToArray());
+    }
+
+    private void ReleaseEmptyIncrementalQueue()
+    {
+        if (_pendingIncrementalLibraryFiles.Count != 0) return;
+        _queuedTmdbAssociations?.Dispose();
+        _queuedTmdbAssociations = null;
     }
 
     private async Task RunQueuedIncrementalLibrarySynchronizationAsync(
@@ -13810,6 +13895,7 @@ public partial class MainWindow : Window
         finally
         {
             _incrementalSynchronizationTaskRunning = false;
+            ReleaseEmptyIncrementalQueue();
             if (!_isClosing && _pendingIncrementalLibraryFiles.Count > 0 &&
                 !_incrementalSynchronizationDispatchPending)
             {
@@ -13854,6 +13940,8 @@ public partial class MainWindow : Window
         foreach (var path in files)
         {
             if (allowed is not null && !allowed.Contains(path))
+                continue;
+            if (IsSeriesLibrary(library.Type) && IsOtherSeasonFile(path))
                 continue;
             if (cached.TryGetValue(path, out var metadata))
                 scoped[path] = metadata;
@@ -14038,8 +14126,7 @@ public partial class MainWindow : Window
         var directories = segments.Length > 1
             ? segments[..^1]
             : Array.Empty<string>();
-        var seasonIndex = Array.FindIndex(directories, directory =>
-            TryParseSeriesSeasonDirectoryName(directory, out _));
+        var seasonIndex = FindSeriesSeasonDirectory(directories);
 
         // Lorsque les épisodes sont directement dans la racine sélectionnée
         // (« The Rookie S01E01.mkv »), il n'existe aucun dossier permettant de
@@ -14231,7 +14318,8 @@ public partial class MainWindow : Window
     {
         var seasonDirectory = Directory.GetParent(path);
         if (seasonDirectory is null ||
-            !TryParseSeriesSeasonDirectoryName(seasonDirectory.Name, out _))
+            (!TryParseSeriesSeasonDirectoryName(seasonDirectory.Name, out _) &&
+             !IsOtherSeasonFolder(seasonDirectory.Name)))
             return null;
 
         var seriesDirectory = seasonDirectory.Parent?.Name;
@@ -14283,8 +14371,7 @@ public partial class MainWindow : Window
             var directories = segments.Length > 1
                 ? segments[..^1]
                 : Array.Empty<string>();
-            var seasonIndex = Array.FindIndex(directories, directory =>
-                TryParseSeriesSeasonDirectoryName(directory, out _));
+            var seasonIndex = FindSeriesSeasonDirectory(directories);
 
             // Le dossier immédiatement avant S1/Season 1 est le dossier de
             // la série. Si la racine sélectionnée est elle-même ce dossier,
@@ -16022,14 +16109,15 @@ public partial class MainWindow : Window
         var resolveStarted = Stopwatch.GetTimestamp();
         var explicitEpisode = button.Tag is LibraryHomeMediaEntry { SelectionKind: LibrarySelectionKind.Episode } or
             LibrarySelectionEntry { Kind: LibrarySelectionKind.Episode };
-        var target = explicitEpisode ? path : ResolveSeriesPlaybackPath(path, metadata, library);
+        var target = explicitEpisode ? path : ResolveSeriesPlaybackPath(path, metadata, library, ordered: true);
         if (target is null) { NoRegularSeriesEpisode(); return; }
         TraceStartupPlaybackDuration("Résolution de l’épisode cible",
             resolveStarted, Path.GetFileName(target));
         var origin = button.Tag is LibraryHomeMediaEntry
             ? PlaybackLaunchOrigin.LibraryHome
             : PlaybackLaunchOrigin.FuseLibrary;
-        OpenOrResumeLibraryMedia(target, library, playbackOriginOverride: origin);
+        OpenOrResumeLibraryMedia(target, library, playbackOriginOverride: origin,
+            orderAnchor: explicitEpisode ? null : path);
     }
 
     private void OpenOrResumeLibraryMedia(string path,
@@ -16038,7 +16126,7 @@ public partial class MainWindow : Window
         PlaybackLaunchOrigin? playbackOriginOverride = null,
         bool versionSelectedExplicitly = false,
         bool resumeFromMobile = false,
-        long? explicitStartPosition = null)
+        long? explicitStartPosition = null, string? orderAnchor = null)
     {
         path = versionSelectedExplicitly ? path :
             _mediaRepository.ResolvePreferredMovieVersion(path);
@@ -16086,7 +16174,8 @@ public partial class MainWindow : Window
 
         // Si la fiche pointe déjà vers le média actif, on restaure simplement
         // la lecture existante au lieu de vider la file et de recréer MpvMedia.
-        if (_activeCustomPlaylist is null && string.Equals(_currentMedia?.Location, path,
+        if (_activeCustomPlaylist is null && _episodeOrder is null &&
+            (orderAnchor is null || EpisodeLinkStore.Snapshot.Length == 0) && string.Equals(_currentMedia?.Location, path,
                 StringComparison.OrdinalIgnoreCase) && _currentIndex >= 0)
         {
             if (_currentIndex < Playlist.Count)
@@ -16112,7 +16201,24 @@ public partial class MainWindow : Window
         }
 
         var queueStarted = Stopwatch.GetTimestamp();
-        var playbackPaths = GetLibrarySeriesPlaybackQueue(path, libraryOverride);
+        var plan = new EpisodeOrderPlan();
+        var queueAnchor = path;
+        if (orderAnchor is not null && EpisodeLinkStore.Snapshot.Length > 0)
+        {
+            var candidate = EpisodeLinkStore.Snapshot.FirstOrDefault(l => l.Enabled &&
+                l.Sources.Any(s => LinkPaths.Equals(s.Path, path)) && OrderLibrary(l.After) == (libraryOverride ?? _selectedMediaLibrary));
+            if (candidate is not null && (LinkPaths.Equals(candidate.After.Path, orderAnchor) ||
+                GetLocalSeriesEntries(GetSeriesTmdbId(GetLibraryCardMetadata(orderAnchor, libraryOverride)),
+                    orderAnchor, libraryOverride).Any(e => LinkPaths.Equals(e.Path, candidate.After.Path))))
+                queueAnchor = candidate.After.Path;
+        }
+        var playbackPaths = GetLibrarySeriesPlaybackQueue(queueAnchor, libraryOverride,
+            order: plan, sameLibraryOnly: resumeFromMobile);
+        if (!playbackPaths.Contains(path, LinkPaths))
+        {
+            playbackPaths = [path];
+            plan = new EpisodeOrderPlan();
+        }
         TraceStartupPlaybackDuration("Résolution de la file média", queueStarted,
             $"{playbackPaths.Count} élément(s)");
         var titlesStarted = Stopwatch.GetTimestamp();
@@ -16128,12 +16234,14 @@ public partial class MainWindow : Window
         OpenLocations(playbackPaths, playbackOrigin,
             initialLocation: path, displayTitles: playbackTitles,
             continuousSeriesPlayback: playbackPaths.Count > 1,
-            catalogSeriesQueue: IsSeriesMedia(GetLibraryCardMetadata(path, libraryOverride), libraryOverride ?? _selectedMediaLibrary),
+            catalogSeriesQueue: plan.Active || IsSeriesMedia(GetLibraryCardMetadata(queueAnchor, libraryOverride), libraryOverride ?? _selectedMediaLibrary),
+            episodeOrder: plan.Active ? plan : null,
             resumeFromMobile: resumeFromMobile, explicitStartPosition: explicitStartPosition);
     }
 
     private IReadOnlyList<string> GetLibrarySeriesPlaybackQueue(string path,
-        MediaLibraryData? libraryOverride, bool regularOnly = false)
+        MediaLibraryData? libraryOverride, bool regularOnly = false, EpisodeOrderPlan? order = null,
+        bool sameLibraryOnly = false)
     {
         var library = libraryOverride ?? _selectedMediaLibrary;
         var snapshotStarted = Stopwatch.GetTimestamp();
@@ -16146,6 +16254,25 @@ public partial class MainWindow : Window
 
         var seriesId = GetSeriesTmdbId(metadata);
         var episodes = GetRegularSeriesPlaybackEntries(seriesId, path, libraryOverride);
+        if (order is not null && EpisodeLinkStore.Snapshot.Length != 0)
+        {
+            if (!regularOnly && !episodes.Any(e => LinkPaths.Equals(e.Path, path)))
+            {
+                var local = GetLocalSeriesEntries(seriesId, path, libraryOverride);
+                if (local.FirstOrDefault(e => LinkPaths.Equals(e.Path, path)) is { } origin)
+                {
+                    var extras = local.Where(e => e.SeasonNumber == origin.SeasonNumber && File.Exists(e.Path)).ToArray();
+                    var expanded = ApplyEpisodeOrder(extras, library, order, sameLibraryOnly);
+                    if (order.Inserted.Count > 0)
+                    {
+                        order.ExtraSeason.UnionWith(extras.Select(e => e.Path));
+                        return expanded.Select(e => e.Path).ToArray();
+                    }
+                }
+                return [path];
+            }
+            episodes = ApplyEpisodeOrder(episodes, library, order, sameLibraryOnly);
+        }
         // A deliberate episode click is not a series-level Play request.
         // Specials/custom episodes are isolated, never expanded to other specials.
         if (!regularOnly && !episodes.Any(item => item.Path.Equals(path, StringComparison.OrdinalIgnoreCase)))
@@ -16207,6 +16334,8 @@ public partial class MainWindow : Window
     private static string? BuildEpisodePlaybackTitleOverride(
         TmdbSeriesEpisodeMetadata episode)
     {
+        if (episode.OtherMatch is { } match)
+            return match.Type == "episode" ? $"{match.Title} — {match.Subtitle}" : match.Title;
         var prefix = LocalizationService.Format("Épisode {0}",
             episode.EpisodeNumber);
         return IsUsableEpisodeName(episode.Name, prefix,
@@ -17880,6 +18009,7 @@ public partial class MainWindow : Window
     private void RemapSessionPaths(
         IReadOnlyList<PhysicalRenameOperation> operations)
     {
+        RemapEpisodeLinks(operations);
         RemapCustomPlaylistResumes(path => MapRenamedPath(path, operations));
         RemapScopedTrackPreferences(path => MapRenamedPath(path, operations));
         RemapStringList(_recentMedia, operations);
@@ -18188,6 +18318,11 @@ public partial class MainWindow : Window
                 OpenPrimaryLibraryMedia(path, libraryOverride, fileMetadata);
             else OpenOrResumeLibraryMedia(path, libraryOverride);
         });
+        if (context is ContextMenuContext.Series or ContextMenuContext.Episode &&
+            (libraryOverride ?? _selectedMediaLibrary) is { } orderLibrary)
+            AddConfiguredContextAction(menu, ContextActionIds.EpisodeOrder, OrderText("Title"),
+                () => Dispatcher.BeginInvoke(new Action(() => _ = EditEpisodeOrderAsync(path, orderLibrary,
+                    context == ContextMenuContext.Episode)), DispatcherPriority.Background));
         var isWatched = TryGetReadyLibraryMediaCardWatched(path,
             libraryOverride, fileMetadata);
         AddConfiguredContextAction(menu, ContextActionIds.WatchStateToggle,
@@ -18213,6 +18348,9 @@ public partial class MainWindow : Window
                 adapted ? "Annuler l’adaptation de la série" : "Adapter l’organisation de la série",
                 () => Dispatcher.BeginInvoke(new Action(() => _ = AdaptSeriesOrganizationAsync(path,
                     organizationLibrary, fileMetadata, cancel: adapted)), DispatcherPriority.Background));
+            AddConfiguredContextAction(menu, ContextActionIds.CreateOtherSeason,
+                LocalizationService.GetKey("Library.OtherSeason.Create"),
+                () => _ = CreateOtherSeasonAsync(path, organizationLibrary));
             AddIncompleteCollectionAction(menu, fileMetadata, organizationLibrary);
             var chapterSkipSeriesId = ChapterSkipSeriesKey(path, fileMetadata, organizationLibrary);
             if (chapterSkipSeriesId is not null)
@@ -18236,7 +18374,7 @@ public partial class MainWindow : Window
                 () => OpenTmdbPage(tmdbUrl));
         }
         AddConfiguredContextAction(menu, ContextActionIds.ChangeAssociation, "Modifier l’association du fichier",
-            () => _ = OpenLibraryMediaAssociationAsync(path, libraryOverride));
+            () => _ = OpenLibraryMediaAssociationAsync(path, libraryOverride, context));
         AddConfiguredContextAction(menu, ContextActionIds.Synchronize, "Synchroniser le média",
             () => _ = SynchronizeLibraryMediaAsync(path, libraryOverride));
         var renameLibrary = libraryOverride ?? _selectedMediaLibrary;
@@ -18344,11 +18482,16 @@ public partial class MainWindow : Window
     }
 
     private Task OpenLibraryMediaAssociationAsync(string path,
-        MediaLibraryData? libraryOverride = null)
+        MediaLibraryData? libraryOverride = null, ContextMenuContext? context = null)
     {
         var selectedLibrary = libraryOverride ?? _selectedMediaLibrary;
-        if (!File.Exists(path) || selectedLibrary is null)
+        if (string.IsNullOrWhiteSpace(path) || selectedLibrary is null)
             return Task.CompletedTask;
+        var sourceFile = new FileInfo(path);
+        if (!sourceFile.Exists) return Task.CompletedTask;
+        var stamp = (sourceFile.Length, sourceFile.LastWriteTimeUtc);
+        if (IsSeriesLibrary(selectedLibrary.Type) && IsOtherSeasonFile(path))
+            return AssociateOtherFileAsync(path, selectedLibrary);
 
         GetLibraryCardSnapshot(selectedLibrary, out _, out var metadataByFile);
         metadataByFile.TryGetValue(path, out var currentMetadata);
@@ -18400,11 +18543,13 @@ public partial class MainWindow : Window
             UseModelessPresentation = true
         };
         _activeLibraryAssociationDialogs.Add(dialog);
+        var associationWindow = _healthCenterService.DeferAnalysisForAssociation(refresh: false);
         _frontmostLibraryAssociationDialog = dialog;
         dialog.Activated += (_, _) => _frontmostLibraryAssociationDialog = dialog;
         dialog.Closed += (_, _) =>
         {
             _activeLibraryAssociationDialogs.Remove(dialog);
+            associationWindow.Dispose();
             if (ReferenceEquals(_frontmostLibraryAssociationDialog, dialog))
                 _frontmostLibraryAssociationDialog = _activeLibraryAssociationDialogs
                     .FirstOrDefault(candidate => candidate.IsVisible);
@@ -18432,7 +18577,7 @@ public partial class MainWindow : Window
                 if (_isClosing)
                     return;
 
-                if (dialog.SelectedResult is null)
+                if (dialog.SelectedResult is null && !dialog.DoNotAssociate)
                 {
                     if (!_tmdbSynchronizationInProgress)
                     {
@@ -18444,8 +18589,8 @@ public partial class MainWindow : Window
                 }
 
                 _ = CompleteLibraryMediaAssociationAsync(path, selectedLibrary,
-                    dialog, wasDetailPage, previousAssociationStatus,
-                    previousAssociationStatusVisibility);
+                    dialog, stamp, wasDetailPage, previousAssociationStatus,
+                    previousAssociationStatusVisibility, context);
             };
             // Utiliser le chemin commun des fenêtres auxiliaires est
             // essentiel : il suspend les permutations Topmost de la fenêtre
@@ -18457,6 +18602,7 @@ public partial class MainWindow : Window
         }
         catch
         {
+            associationWindow.Dispose();
             if (!_isClosing && !_tmdbSynchronizationInProgress)
             {
                 LibrarySyncStatusText.Text = previousAssociationStatus;
@@ -18469,13 +18615,30 @@ public partial class MainWindow : Window
 
     private async Task CompleteLibraryMediaAssociationAsync(string path,
         MediaLibraryData selectedLibrary, TmdbAssociationDialog dialog,
+        (long Length, DateTime LastWriteTimeUtc) stamp,
         bool wasDetailPage, string previousAssociationStatus,
-        Visibility previousAssociationStatusVisibility)
+        Visibility previousAssociationStatusVisibility, ContextMenuContext? context)
     {
+        // Count this choice before the first await, including time queued for the worker.
+        using var association = _healthCenterService.DeferAnalysisForAssociation();
         var keepAssociationErrorVisible = false;
         FuzeJournalEntry? journalEntry = null;
         try
         {
+            if (dialog.DoNotAssociate)
+            {
+                await ExcludeTmdbMatchAsync(path, stamp, selectedLibrary, context);
+                RestoreFrontmostLibraryAssociationDialog();
+                return;
+            }
+            // An explicit episode choice is a file override, never an input
+            // to the folder-wide series association below.
+            if (dialog.OtherSelection is { } fileMatch)
+            {
+                await SaveFileAssociationAsync(path, stamp, fileMatch);
+                RestoreFrontmostLibraryAssociationDialog();
+                return;
+            }
             LibrarySyncStatusText.Text = LocalizationService.Get(
                 "Chargement des détails et des affiches…");
             LibrarySyncStatusText.Visibility = Visibility.Visible;
@@ -18535,7 +18698,7 @@ public partial class MainWindow : Window
             _operationJournal.Start(journalEntry.Id);
             // La réécriture du cache JSON est confiée à Fuze Library. Le
             // lecteur ne garde que la petite mise à jour visuelle finale.
-            if (!await ApplyLibraryMediaEditWithWorkerAsync(associationMetadata))
+            if (!await ApplyLibraryMediaEditWithWorkerAsync(associationMetadata, explicitMatch: true))
             {
                 _operationJournal.RequireRecovery(journalEntry.Id,
                     "Le worker n’a pas confirmé l’écriture de l’association TMDB.");
@@ -18685,12 +18848,13 @@ public partial class MainWindow : Window
         string associatedPath, TmdbMediaMetadata metadata, MediaLibraryData library,
         IReadOnlyCollection<string> indexedFiles)
     {
-        if (!IsSeriesLibrary(library.Type) || GetSeriesTmdbId(metadata) <= 0)
+        if (!IsSeriesLibrary(library.Type) || GetSeriesTmdbId(metadata) <= 0 || IsOtherSeasonFile(associatedPath))
             return [metadata];
 
         var groupKey = GetSeriesFolderGroupKey(associatedPath, library);
         var directoryTitle = GetSeriesDirectoryTitle(associatedPath);
         var files = indexedFiles
+            .Where(candidate => !IsOtherSeasonFile(candidate))
             .Where(File.Exists)
             .Where(candidate =>
             {
@@ -18890,6 +19054,9 @@ public partial class MainWindow : Window
 
     private string ResolveSeasonRepresentedLocation(int seriesId, int seasonNumber)
     {
+        if (seasonNumber == OtherSeasonId && _libraryDetailMediaPath is { } anchor &&
+            GetOtherSeasonDirectory(anchor, _selectedMediaLibrary) is { } other)
+            return other;
         if (_libraryDetailSeasons.Any(season => season.SeasonNumber == seasonNumber && season.IsLocalCustomSeason) &&
             GetLocalSeriesEntries(seriesId).FirstOrDefault(item => item.SeasonNumber == seasonNumber) is { } custom)
             return Path.GetDirectoryName(custom.Path) ?? custom.Path;
@@ -19361,6 +19528,10 @@ public partial class MainWindow : Window
     private string? ResolveLibrarySeasonPosterPath(
         TmdbSeriesSeasonMetadata season, string? languageOverride = null)
     {
+        if (season.SeasonNumber == OtherSeasonId)
+            return GetSeriesTmdbId(_libraryDetailMetadata) == season.SeriesTmdbId &&
+                IsUsableLibraryImage(_libraryDetailPosterImagePath)
+                ? _libraryDetailPosterImagePath : GetAvailableSeriesPosterPath(season.SeriesTmdbId);
         // L'objet de carte doit toujours respecter la même priorité que
         // l'éditeur : personnalisation locale, affiche TMDB de la saison,
         // puis seulement affiche principale de la série.
@@ -19397,7 +19568,7 @@ public partial class MainWindow : Window
     }
 
     private async Task<bool> ApplyLibraryMediaEditWithWorkerAsync(
-        IReadOnlyCollection<TmdbMediaMetadata> updates)
+        IReadOnlyCollection<TmdbMediaMetadata> updates, bool explicitMatch = false)
     {
         if (updates.Count == 0)
             return false;
@@ -19405,7 +19576,7 @@ public partial class MainWindow : Window
         await _libraryMetadataWorkerGate.WaitAsync();
         try
         {
-            return await ApplyLibraryMediaEditWithWorkerCoreAsync(updates);
+            return await ApplyLibraryMediaEditWithWorkerCoreAsync(updates, explicitMatch);
         }
         finally
         {
@@ -19414,7 +19585,7 @@ public partial class MainWindow : Window
     }
 
     private async Task<bool> ApplyLibraryMediaEditWithWorkerCoreAsync(
-        IReadOnlyCollection<TmdbMediaMetadata> updates)
+        IReadOnlyCollection<TmdbMediaMetadata> updates, bool explicitMatch = false)
     {
 
         var worker = FindFuzeLibraryWorker();
@@ -19446,6 +19617,7 @@ public partial class MainWindow : Window
                 WorkingDirectory = Path.GetDirectoryName(worker) ?? AppContext.BaseDirectory
             };
             startInfo.ArgumentList.Add("--apply-media-edit");
+            if (explicitMatch) startInfo.ArgumentList.Add("--explicit-match");
             startInfo.ArgumentList.Add("--request-file");
             startInfo.ArgumentList.Add(requestFile);
 
@@ -20216,6 +20388,16 @@ public partial class MainWindow : Window
         // le retour à la médiathèque.
         if (LibraryMediaDetailsPanel is null || LibraryFolderItemsPanel is null)
             return;
+        // History and search can still point at the extra that used to be
+        // the card source. Hydrate the parent from a regular file instead.
+        if (IsSeriesLibrary(_selectedMediaLibrary?.Type) && IsOtherSeasonFile(path))
+        {
+            var regular = ResolveLibrarySeriesEpisodePaths(path, _selectedMediaLibrary)
+                .Where(file => !IsOtherSeasonFile(file)).ToArray();
+            if (regular.Length > 0)
+                (path, metadata) = ResolveLibrarySeriesCardSource(regular.Select(file =>
+                    (file, _libraryMetadataByFile.GetValueOrDefault(file))));
+        }
         var perfStarted = UiPerformanceTrace.Start();
         var refreshingSameDetail = string.Equals(_libraryDetailMediaPath, path,
             StringComparison.OrdinalIgnoreCase);
@@ -20695,6 +20877,7 @@ public partial class MainWindow : Window
         return _libraryMetadataByFile
             .Where(pair =>
             {
+                if (IsOtherSeasonFile(pair.Key)) return false;
                 var candidateSeriesId = GetSeriesTmdbId(pair.Value);
                 if (seriesId > 0 && candidateSeriesId > 0 &&
                     candidateSeriesId != seriesId)
@@ -20756,10 +20939,18 @@ public partial class MainWindow : Window
 
     private string GetSeriesPlayButtonLabel(string path, TmdbMediaMetadata? metadata)
     {
-        var target = ResolveSeriesPlaybackEntry(path, metadata, libraryOverride: null);
+        var target = ResolveSeriesPlaybackEntry(path, metadata, libraryOverride: null, ordered: true);
         if (target is null)
             return LocalizationService.GetKey("MediaDetail.Play");
 
+        if (EpisodeLinkStore.Snapshot.FirstOrDefault(l => l.Enabled &&
+            l.Sources.Any(s => LinkPaths.Equals(s.Path, target.Path)) &&
+            GetLocalSeriesEntries(GetSeriesTmdbId(metadata), path).Any(e => LinkPaths.Equals(e.Path, l.After.Path))) is { } link)
+        {
+            var source = link.Sources.First(s => LinkPaths.Equals(s.Path, target.Path));
+            return LocalizationService.FormatKey(IsLibraryMediaInProgress(target.Path)
+                ? "MediaDetail.ResumeEpisode" : "MediaDetail.PlayEpisode", source.Series + " · " + OrderNumber(target));
+        }
         var (seasonNumber, episodeNumber) = (target.SeasonNumber, target.EpisodeNumber);
         // When the home/library snapshot still exposes the original numbering,
         // use the same saved, validated assignment as the now-playing title.
@@ -20777,22 +20968,28 @@ public partial class MainWindow : Window
 
     private string? ResolveSeriesPlaybackPath(string path,
         TmdbMediaMetadata? metadata = null,
-        MediaLibraryData? libraryOverride = null)
+        MediaLibraryData? libraryOverride = null, bool ordered = false)
     {
         var library = libraryOverride ?? _selectedMediaLibrary;
         GetLibraryCardSnapshot(libraryOverride, out _, out var metadataByFile);
         metadata ??= metadataByFile.TryGetValue(path, out var current)
             ? current : null;
         if (!IsSeriesMedia(metadata, library)) return path;
-        return ResolveSeriesPlaybackEntry(path, metadata, libraryOverride)?.Path;
+        return ResolveSeriesPlaybackEntry(path, metadata, libraryOverride, ordered, ask: true)?.Path;
     }
 
     private LocalSeriesEntry? ResolveSeriesPlaybackEntry(string path,
-        TmdbMediaMetadata? metadata, MediaLibraryData? libraryOverride)
+        TmdbMediaMetadata? metadata, MediaLibraryData? libraryOverride, bool ordered = false, bool ask = false)
     {
         var episodes = GetRegularSeriesPlaybackEntries(GetSeriesTmdbId(metadata), path, libraryOverride);
         if (episodes.Length == 0)
             return null;
+        if (ordered && EpisodeLinkStore.Snapshot.Length != 0)
+        {
+            var plan = new EpisodeOrderPlan();
+            episodes = ApplyEpisodeOrder(episodes, libraryOverride ?? _selectedMediaLibrary, plan);
+            if (plan.Active) return OrderedStart(episodes, plan, ask);
+        }
 
         // Le bouton Lire suit une règle unique et recalculée à partir des
         // épisodes locaux actuels : premier épisode non vu dans l'ordre S/E.
@@ -20806,29 +21003,22 @@ public partial class MainWindow : Window
 
     private string? GetAvailableSeriesPosterPath(int seriesId)
     {
+        // Zero means unknown, never "any series in the library".
+        if (seriesId <= 0) return null;
         var candidates = new List<string?>();
-        if (seriesId > 0)
-        {
-            // Le fichier tv-{id}-w1280.jpg est le nom déterministe utilisé par
-            // le cache TMDB pour l'affiche principale. Il reste disponible
-            // même lorsque les anciennes associations de fichiers ont été
-            // écrites avec une image fixe d'épisode.
-            candidates.Add(Path.Combine(_tmdbMetadataService.ImagesDirectory,
-                $"tv-{seriesId}-w1280.jpg"));
-            candidates.Add(Path.Combine(_tmdbMetadataService.ImagesDirectory,
-                $"tv-{seriesId}.jpg"));
-        }
+        candidates.Add(Path.Combine(_tmdbMetadataService.ImagesDirectory,
+            $"tv-{seriesId}-w1280.jpg"));
+        candidates.Add(Path.Combine(_tmdbMetadataService.ImagesDirectory,
+            $"tv-{seriesId}.jpg"));
         if (_libraryDetailMetadata is not null &&
-            (seriesId <= 0 || GetSeriesTmdbId(_libraryDetailMetadata) == seriesId))
+            GetSeriesTmdbId(_libraryDetailMetadata) == seriesId)
             candidates.Add(_libraryDetailMetadata.PosterLocalPath);
 
         // Préférer une fiche TV à une fiche épisode: les anciennes versions
         // pouvaient enregistrer une image fixe d'épisode comme affiche de la
         // série, ce qui donnait une image incohérente sur chaque saison.
         candidates.AddRange(_libraryMetadataByFile.Values
-            .Where(metadata => seriesId <= 0 ||
-                               metadata.TmdbId == seriesId ||
-                               metadata.SeriesTmdbId == seriesId)
+            .Where(metadata => GetSeriesTmdbId(metadata) == seriesId && !IsOtherSeasonFile(metadata.FilePath))
             .OrderBy(metadata => string.Equals(metadata.MediaType, "tv",
                 StringComparison.OrdinalIgnoreCase) ? 0 :
                 string.Equals(metadata.MediaType, "episode",
@@ -21100,6 +21290,33 @@ public partial class MainWindow : Window
             BuildLibrarySeriesEpisodeCards(seriesId, seasonNumber);
         }
 
+        var paths = GetLocalSeriesEntries(seriesId).Where(entry => entry.SeasonNumber == seasonNumber)
+            .Select(entry => entry.Path).ToArray();
+        if (paths.Length > 0)
+        {
+            try
+            {
+                var matches = await RunScheduled(() => _mediaRepository.LoadOtherSeasonMatches(paths),
+                    BackgroundResource.Sql, BackgroundWorkPriority.Visible);
+                if (!IsCurrent()) return;
+                var hadMatches = paths.Any(_otherMatches.ContainsKey);
+                _otherMatches = matches;
+                if (matches.Count > 0 || hadMatches)
+                {
+                    _libraryDetailEpisodesBySeason[seasonNumber] = BuildCachedOfficialEpisodeCards(seriesId, seasonNumber);
+                    BuildLibrarySeriesEpisodeCards(seriesId, seasonNumber);
+                    localCardsAlreadyBuilt = true;
+                }
+                foreach (var (path, match) in matches)
+                    _ = LoadOtherArtworkAsync(path, match, seriesId, seasonNumber);
+            }
+            catch (Exception error)
+            {
+                WriteDiagnosticLog($"Other TMDB matches: {error.GetType().Name}");
+                if (!IsCurrent()) return;
+                ShowToast(LocalizationService.GetKey("Association.Other.ReadFailed"));
+            }
+        }
         if (HasNoOfficialSeason(seriesId, seasonNumber))
         {
             if (!localCardsAlreadyBuilt) Render([]);
@@ -21211,7 +21428,7 @@ public partial class MainWindow : Window
 
         var visibleSeasons = GetOfficialSeasonCardsWithLocalState().Where(state =>
         {
-            if (_hideUnownedSeasons && !state.IsOwned)
+            if (_hideUnownedSeasons && !state.IsOwned && state.Season.SeasonNumber != OtherSeasonId)
                 return false;
             var season = state.Season;
             var location = ResolveSeasonRepresentedLocation(
@@ -21752,19 +21969,20 @@ public partial class MainWindow : Window
 
         var menu = CreateFuzeContextMenu(ContextMenuContext.Season);
         menu.Tag = trace;
-        AddConfiguredContextAction(menu, ContextActionIds.WatchStateToggle,
-            button.DataContext is true
-                ? "Marquer la saison comme non vue"
-                : "Marquer la saison comme vue",
-            () => SetLibrarySeriesSeasonWatched(season.SeriesTmdbId,
-                season.SeasonNumber), iconActive: button.DataContext is true);
+        if (season.SeasonNumber != OtherSeasonId || season.EpisodeCount > 0)
+            AddConfiguredContextAction(menu, ContextActionIds.WatchStateToggle,
+                button.DataContext is true
+                    ? "Marquer la saison comme non vue"
+                    : "Marquer la saison comme vue",
+                () => SetLibrarySeriesSeasonWatched(season.SeriesTmdbId,
+                    season.SeasonNumber), iconActive: button.DataContext is true);
         var seasonLocation = ResolveSeasonRepresentedLocation(
             season.SeriesTmdbId, season.SeasonNumber);
         // Scope is the persisted series/season tuple, never Explorer's folder fallback.
         var renameLibrary = _selectedMediaLibrary;
         var renameSeriesId = season.SeriesTmdbId;
         var renameSeasonNumber = season.SeasonNumber;
-        if (renameSeriesId > 0 && renameSeasonNumber >= 0 && renameLibrary is not null)
+        if (renameSeriesId > 0 && renameSeasonNumber >= 0 && renameSeasonNumber != OtherSeasonId && renameLibrary is not null)
             AddConfiguredContextAction(menu, ContextActionIds.Rename, "Renommer", () =>
                 Dispatcher.BeginInvoke(new Action(() => OpenRenameManagerForSeason(renameSeriesId,
                     renameSeasonNumber, renameLibrary)), DispatcherPriority.Background));
@@ -21827,7 +22045,8 @@ public partial class MainWindow : Window
         if (episodeLocations.Length == 0)
         {
             targetPanel.Children.Clear();
-            AddEpisodeAvailabilityMessage(availabilityHost, "NoOfficialData");
+            AddEpisodeAvailabilityMessage(availabilityHost,
+                seasonNumber == OtherSeasonId ? "OtherEmpty" : "NoOfficialData");
             return;
         }
         if (IsMissingEpisodeView(seriesId, seasonNumber))
@@ -21846,6 +22065,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        available = InsertLinkedCards(available);
         var visibleEpisodes = available.Select(item => item.Episode).ToArray();
         if (TryRefreshLibrarySeriesEpisodeCards(targetPanel, visibleEpisodes))
         {
@@ -21940,6 +22160,7 @@ public partial class MainWindow : Window
                         : [selectionButton, optionsButton]);
             }
 
+            AddEpisodeChain(cardGrid, episode, resolvedLocalPath);
             var episodeTitle = new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Center,
@@ -21948,7 +22169,12 @@ public partial class MainWindow : Window
             };
             episodeTitle.Children.Add(new TextBlock
             {
-                Text = LocalizationService.Format("Épisode {0}", EpisodeTitleResolver.NumberLabel(episode.EpisodeNumber)),
+                Text = episode.LinkedLabel ?? (episode.OtherMatch is { } match
+                    ? match.Type == "episode"
+                        ? $"S{match.Season:00}E{match.Episode:00} · {EpisodeTitleResolver.SeriesTitle(match.Title)}"
+                        : LocalizationService.Get(match.Type == "movie" ? "Film" : "Série")
+                    : LocalizationService.Format("Épisode {0}", EpisodeTitleResolver.NumberLabel(episode.EpisodeNumber))),
+                ToolTip = episode.LinkedLabel,
                 Foreground = global::FusePlayer.Services.ThemeService.Brush("TextPrimaryShade023"),
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
@@ -21979,10 +22205,12 @@ public partial class MainWindow : Window
                 Content = cardGrid,
                 ToolTip = string.IsNullOrWhiteSpace(resolvedLocalPath)
                     ? LocalizationService.Get("Vous n’avez pas ce média dans cette médiathèque.")
-                    : null
+                    : episode.OtherMatch is not null ? BuildEpisodePlaybackTitleOverride(episode) : null
             };
             ThemeService.SetIsCard(card, true);
             card.Click += LibrarySeriesEpisodeButton_OnClick;
+            if (!string.IsNullOrWhiteSpace(resolvedLocalPath))
+                card.PreviewMouseRightButtonUp += EpisodeCard_OnRightClick;
             targetPanel.Children.Add(card);
         }
         ScheduleDetailThreeDotsReadyCheck();
@@ -22001,6 +22229,9 @@ public partial class MainWindow : Window
         {
             if (cards[index].Tag is not TmdbSeriesEpisodeMetadata previous ||
                 cards[index].Content is not Grid ||
+                previous.OtherMatch != episodes[index].OtherMatch ||
+                previous.InsertedAfter != episodes[index].InsertedAfter ||
+                previous.LinkedLabel != episodes[index].LinkedLabel ||
                 previous.SeriesTmdbId != episodes[index].SeriesTmdbId ||
                 previous.SeasonNumber != episodes[index].SeasonNumber ||
                 previous.EpisodeNumber != episodes[index].EpisodeNumber ||
@@ -22069,6 +22300,7 @@ public partial class MainWindow : Window
 
         if (_librarySelectionModeActive)
         {
+            if (episode.InsertedAfter is not null) return;
             var entries = BuildLibraryEpisodeSelectionEntries(
                 episode.SeriesTmdbId, episode.SeasonNumber);
             var localSelectionPath = ResolveLocalSeriesEpisodePath(episode);
@@ -22101,7 +22333,7 @@ public partial class MainWindow : Window
             // l'accueil bibliothèque évite qu'un parent réutilise l'événement
             // après la transition vers le lecteur.
             Dispatcher.BeginInvoke(() => OpenOrResumeLibraryMedia(localPath,
-                    playbackTitleOverride: playbackTitle),
+                    playbackTitleOverride: playbackTitle, orderAnchor: episode.InsertedAfter),
                 DispatcherPriority.Input);
             return;
         }
@@ -22123,24 +22355,42 @@ public partial class MainWindow : Window
         SetLibrarySeriesEpisodeWatched(localPath, !IsLibraryMediaWatched(localPath));
     }
 
+    private void EpisodeCard_OnRightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (!_librarySelectionModeActive && sender is Button { Tag: TmdbSeriesEpisodeMetadata episode } card)
+            OpenEpisodeOptions(card, episode, PlacementMode.MousePoint);
+    }
+
     private void LibrarySeriesEpisodeOptionsButton_OnClick(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
+        if (!_librarySelectionModeActive && sender is Button { Tag: TmdbSeriesEpisodeMetadata episode } button)
+            OpenEpisodeOptions(button, episode, PlacementMode.Bottom);
+    }
+
+    private void OpenEpisodeOptions(Button target, TmdbSeriesEpisodeMetadata episode, PlacementMode placement)
+    {
         var trace = TraceThreeDotsClick("episode_card");
-        if (sender is not Button { Tag: TmdbSeriesEpisodeMetadata episode })
-            return;
 
         var menu = CreateFuzeContextMenu(ContextMenuContext.Episode);
         menu.Tag = trace;
         var localPath = ResolveLocalSeriesEpisodePath(episode,
             requireExistingFile: false);
         var hasLocalFile = !string.IsNullOrWhiteSpace(localPath);
+        var ownerLibrary = episode.InsertedAfter is null ? _selectedMediaLibrary :
+            EpisodeLinkStore.Snapshot.SelectMany(l => l.Sources)
+                .Where(s => LinkPaths.Equals(s.Path, localPath)).Select(OrderLibrary).FirstOrDefault();
         if (hasLocalFile)
         {
             var playbackTitle = BuildEpisodePlaybackTitleOverride(episode);
             AddConfiguredContextAction(menu, ContextActionIds.Play, "Lire",
                 () => OpenOrResumeLibraryMedia(localPath!,
-                    playbackTitleOverride: playbackTitle));
+                    playbackTitleOverride: playbackTitle, orderAnchor: episode.InsertedAfter));
+            if (ownerLibrary is not null)
+                AddConfiguredContextAction(menu, ContextActionIds.EpisodeOrder, OrderText("Title"),
+                    () => Dispatcher.BeginInvoke(new Action(() => _ = EditEpisodeOrderAsync(localPath!, ownerLibrary, true)),
+                        DispatcherPriority.Background));
             var isWatched = IsLibraryMediaWatched(localPath!);
             AddConfiguredContextAction(menu, ContextActionIds.WatchStateToggle,
                 isWatched
@@ -22148,16 +22398,20 @@ public partial class MainWindow : Window
                     : "Marquer comme vu",
                 () => SetLibrarySeriesEpisodeWatched(localPath!,
                     !IsLibraryMediaWatched(localPath!)), iconActive: isWatched);
-            AddMediaUserStateActions(menu, localPath!, _selectedMediaLibrary,
-                _libraryMetadataByFile.GetValueOrDefault(localPath!),
+            AddMediaUserStateActions(menu, localPath!, ownerLibrary,
+                GetLibraryCardMetadata(localPath!, ownerLibrary),
                 LibrarySelectionKind.Episode);
         }
-        var originalMetadata = localPath is null ? null : _libraryMetadataByFile.GetValueOrDefault(localPath);
-        var episodeTmdbUrl = episode.IsLocalOnly ? null : CurrentSeriesOrganizationActive
+        var originalMetadata = localPath is null ? null : GetLibraryCardMetadata(localPath, ownerLibrary);
+        var episodeTmdbUrl = episode.OtherMatch is { } linked
+            ? linked is { Type: "episode", SeriesId: int show, Season: int season, Episode: int number }
+                ? BuildTmdbEpisodePageUrl(show, season, number)
+                : $"https://www.themoviedb.org/{(linked.Type == "movie" ? "movie" : "tv")}/{linked.Id}"
+            : episode.IsLocalOnly ? null : CurrentSeriesOrganizationActive
             ? originalMetadata is null ? null : BuildTmdbPageUrl(originalMetadata)
             : BuildTmdbPageUrl(episode);
-        var organizationKey = localPath is null ? null : SeriesOrganizationKey(localPath, originalMetadata, _selectedMediaLibrary);
-        if (episode.IsOfficialListEntry && organizationKey is not null &&
+        var organizationKey = localPath is null ? null : SeriesOrganizationKey(localPath, originalMetadata, ownerLibrary);
+        if (episode.OtherMatch is null && episode.IsOfficialListEntry && organizationKey is not null &&
             SeriesOrganizationStore.Get(organizationKey)?.Reference is { } reference &&
             reference.Episodes.Any(item => item.Season == episode.SeasonNumber && item.Episode == episode.EpisodeNumber))
             episodeTmdbUrl = BuildTmdbEpisodePageUrl(reference.SeriesId, episode.SeasonNumber, episode.EpisodeNumber);
@@ -22168,25 +22422,31 @@ public partial class MainWindow : Window
         }
         if (hasLocalFile)
         {
-            var episodeLibrary = _selectedMediaLibrary;
+            var episodeLibrary = ownerLibrary;
             if (episodeLibrary is not null)
             {
+                AddConfiguredContextAction(menu, ContextActionIds.ChangeAssociation,
+                    LocalizationService.GetKey("Association.Other.Action"),
+                    () => Dispatcher.BeginInvoke(new Action(() => _ = OpenLibraryMediaAssociationAsync(localPath!, episodeLibrary)),
+                        DispatcherPriority.Background));
                 AddConfiguredContextAction(menu, ContextActionIds.Rename, "Renommer",
                     () => Dispatcher.BeginInvoke(new Action(() => OpenRenameManagerForFile(localPath!, episodeLibrary)),
                         DispatcherPriority.Background));
-                AddConfiguredContextAction(menu, ContextActionIds.Synchronize, "Synchroniser le média",
-                    () =>
-                    {
-                        if (organizationKey is not null && SeriesOrganizationStore.Get(organizationKey) is not null)
-                            QueueOrganizationDetailsSync(organizationKey, localPath!, episodeLibrary, GetSeriesTmdbId(originalMetadata), force: true);
-                        else
-                            _ = SynchronizeSingleMediaLibraryAsync(episodeLibrary, filesOverride: [localPath!], forceFilesOverride: true);
-                    });
+                if (episode.SeasonNumber != OtherSeasonId)
+                    AddConfiguredContextAction(menu, ContextActionIds.Synchronize, "Synchroniser le média",
+                        () =>
+                        {
+                            if (organizationKey is not null && SeriesOrganizationStore.Get(organizationKey) is not null)
+                                QueueOrganizationDetailsSync(organizationKey, localPath!, episodeLibrary, GetSeriesTmdbId(originalMetadata), force: true);
+                            else
+                                _ = SynchronizeSingleMediaLibraryAsync(episodeLibrary, filesOverride: [localPath!], forceFilesOverride: true);
+                        });
             }
             AddConfiguredContextAction(menu, ContextActionIds.OpenLocation, "Ouvrir l’emplacement",
                 () => OpenLibraryMediaLocation(localPath!));
-            var episodeTitle = BuildEpisodePlaybackTitle(
-                episode.EpisodeNumber, episode.Name);
+            var episodeTitle = episode.OtherMatch is null
+                ? BuildEpisodePlaybackTitle(episode.EpisodeNumber, episode.Name)
+                : BuildEpisodePlaybackTitleOverride(episode) ?? episode.Name;
             AddLibraryMediaInformationContextAction(menu, localPath!,
                 episodeTitle);
         }
@@ -22201,7 +22461,7 @@ public partial class MainWindow : Window
             menu.Items.Add(unavailable);
         }
 
-        OpenContextMenu(menu, (FrameworkElement)sender, PlacementMode.Bottom);
+        OpenContextMenu(menu, target, placement);
     }
 
     private string? ResolveLocalSeriesEpisodePath(TmdbSeriesEpisodeMetadata episode,
@@ -26529,11 +26789,11 @@ public partial class MainWindow : Window
         TraceStartupPlaybackDuration("Vérification du chemin de la fiche",
             pathCheckStarted, "fichier présent");
         var resolveStarted = Stopwatch.GetTimestamp();
-        var target = ResolveSeriesPlaybackPath(path, _libraryDetailMetadata);
+        var target = ResolveSeriesPlaybackPath(path, _libraryDetailMetadata, ordered: true);
         if (target is null) { NoRegularSeriesEpisode(); return; }
         TraceStartupPlaybackDuration("Résolution de l’épisode cible",
             resolveStarted, Path.GetFileName(target));
-        OpenOrResumeLibraryMedia(target, versionSelectedExplicitly: true);
+        OpenOrResumeLibraryMedia(target, versionSelectedExplicitly: true, orderAnchor: path);
     }
 
     private void LibraryDetailShowInFolderButton_OnClick(object sender, RoutedEventArgs e)
@@ -28722,7 +28982,7 @@ public partial class MainWindow : Window
         IReadOnlyDictionary<string, string>? displayTitles = null,
         bool continuousSeriesPlayback = false, bool catalogSeriesQueue = false,
         bool resumeFromMobile = false, long? explicitStartPosition = null,
-        string? customPlaylistId = null, bool startPlaybackExplicitly = false)
+        string? customPlaylistId = null, bool startPlaybackExplicitly = false, EpisodeOrderPlan? episodeOrder = null)
     {
         if (!_startupPlaybackTraceActive)
             BeginStartupPlaybackTrace("demande de lecture reçue par OpenLocations",
@@ -28781,6 +29041,7 @@ public partial class MainWindow : Window
         _playbackLaunchOrigin = launchOrigin;
         _librarySeriesContinuousPlayback = continuousSeriesPlayback;
         _catalogSeriesQueue = catalogSeriesQueue;
+        _episodeOrder = episodeOrder;
         // Suspendre les tâches opportunistes de bibliothèque pendant le
         // démarrage du média. L'index persistant reste disponible; les
         // rafraîchissements différés reprendront après la première image.
@@ -28803,7 +29064,7 @@ public partial class MainWindow : Window
         TraceStartupPlaybackDuration("Vérification locale des fichiers/dossiers",
             localPathProbeStarted,
             localFiles ? (sameDirectory ? "même dossier" : "dossiers multiples") : "source non locale");
-        if (sameDirectory && customPlaylistId is null)
+        if (sameDirectory && customPlaylistId is null && episodeOrder is null)
         {
             usableLocations = usableLocations
                 .OrderBy(path => path, NaturalPathComparer.Instance)
@@ -29508,6 +29769,7 @@ public partial class MainWindow : Window
         // entrée pourra être consommée sans second loadfile replace à la fin.
         var nextItem = Playlist.FirstOrDefault(item => MediaLocationsMatch(item.Location, next));
         if (nextItem is null) return;
+        if (_episodeOrder?.Originals.ContainsKey(next) == true) return;
         var nextContext = ResolvePlaylistPlaybackContext(nextItem, "preload_next");
         if (!CanAutomaticallyAdvanceTo(next)) return;
         UiPerformanceTrace.Event("PLAYBACK_CONTEXT_NEXT_EPISODE",
@@ -30406,6 +30668,7 @@ public partial class MainWindow : Window
             EnsureEnhancedFolderNextQueued();
             next = GetNextPlaylistIndex();
         }
+        next = ApplyOriginalAdvancePolicy(next);
         if (next >= 0 && TryBeginPreparedAutoAdvance(next))
         {
             // mpv possède déjà l'entrée suivante et l'ouvrira lui-même. Le
@@ -30498,10 +30761,10 @@ public partial class MainWindow : Window
         {
             _libraryMetadataByFile.TryGetValue(detailPath, out var metadata);
             ShowLibraryMediaDetails(detailPath, metadata);
-            if (episodesPage && seasonNumber is >= 0)
+            if (episodesPage && seasonNumber.HasValue)
             {
                 var seriesId = GetSeriesTmdbId(_libraryDetailMetadata);
-                if (seriesId > 0)
+                if (seriesId > 0 || IsSeriesMedia(_libraryDetailMetadata, library))
                     OpenLibrarySeriesEpisodesPage(seriesId, seasonNumber.Value);
             }
         }

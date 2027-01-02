@@ -291,6 +291,14 @@ internal sealed partial class BackgroundTaskScheduler
                 if (owner._operations.TryGetValue(id, out var operation))
                 { operation.Element = element; owner.NotifyTasksChangedLocked(); }
         }
+        // Preparation can be cancelled, but cannot be resumed before the
+        // caller has persisted its scope and enabled a checkpoint.
+        public void SetPauseAction(Action pause)
+        {
+            lock (owner._gate)
+                if (owner._operations.TryGetValue(id, out var operation) && operation.State == "Running")
+                { operation.Pause = pause; owner.NotifyTasksChangedLocked(); }
+        }
         public void Report(string stage, long? completed = null,
             long? total = null, BackgroundTaskElement? element = null) => owner.ReportOperation(id, stage, completed, total, element: element);
         internal void SetBudgetWait(string code, string reason)
@@ -444,6 +452,26 @@ internal sealed partial class BackgroundTaskScheduler
     internal bool IsOperationPending(string id)
     {
         lock (_gate) return !_disposed && _operations.TryGetValue(id, out var operation) && operation.State == "Pending";
+    }
+
+    // Called after a resumable worker has yielded its resources. Never
+    // overwrite an explicit pause/cancel that arrived while it was unwinding.
+    internal bool TryRequeueRunningCheckpoint(string id)
+    {
+        lock (_gate)
+        {
+            if (_disposed || !_operations.TryGetValue(id, out var operation) ||
+                operation.State != "Running" || !operation.CheckpointAvailable || operation.Resume is null)
+                return false;
+            operation.State = "Pending";
+            operation.AutomaticRestartResume = true;
+            operation.ResumePending = true;
+            operation.StartRequestedTick = null;
+            operation.WaitReason = ResumeWaitReasonLocked(operation);
+            NotifyTasksChangedLocked();
+            WakePendingOperationsLocked();
+            return true;
+        }
     }
 
     internal void DeferTaskExecution(string id, string reason)

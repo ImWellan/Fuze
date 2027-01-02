@@ -458,11 +458,17 @@ internal sealed partial class BackgroundTaskScheduler : IDisposable
             var source = key is null
                 ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
                 : new CancellationTokenSource();
+            // These saves are fire-and-forget and outlive the sync that refreshed
+            // the UI. Keep their own priority and errors, not a catalog dependency.
+            var parentTaskId = ExecutingParentTask.Value ?? ExecutingWork.Value?.Id;
+            if (parentTaskId?.StartsWith("tmdb-sync:", StringComparison.Ordinal) == true &&
+                kind is "player.session-checkpoint" or "home.snapshot-save")
+                parentTaskId = null;
             work = new Work<T>
             {
                 Kind = kind, Priority = priority, Resource = resource,
                 Action = action, Key = key, Cancellation = source,
-                ParentTaskId = ExecutingParentTask.Value ?? ExecutingWork.Value?.Id,
+                ParentTaskId = parentTaskId,
                 SchedulingParent = ExecutingWork.Value,
                 CancellationPredecessor = key is not null ? _cancellingKeys.GetValueOrDefault(key) : null,
                 Element = element ?? BackgroundTaskElementResolver.ForWork(kind, ExecutingElement.Value ?? ExecutingWork.Value?.Element),
